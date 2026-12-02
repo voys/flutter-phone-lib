@@ -1,7 +1,6 @@
 workflow:
   rules:
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # Every suite runs on Codemagic, as the iOS one needs macOS: see codemagic.yaml.
 tests:
