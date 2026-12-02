@@ -52,15 +52,27 @@ android() {
 }
 
 ios() {
+  local log=$root/build/test-results/ios.log
+  mkdir -p "$(dirname "$log")"
+
   cd example &&
     "${flutter[@]}" build ios --config-only --simulator --no-pub &&
-    cd ios &&
-    xcodebuild test \
-      -workspace Runner.xcworkspace \
-      -scheme Runner \
-      -destination "platform=iOS Simulator,name=${IOS_SIMULATOR:-iPhone 17}" 2>&1 |
-    # Only the test results and errors, not the thousands of lines of build log.
-    grep -E "^Test Case .* (passed|failed)|error:|\*\* TEST"
+    cd ios || return
+
+  # Only the test results and errors, not the thousands of lines of build log;
+  # the full log is kept for when that isn't enough.
+  if xcodebuild test \
+    -workspace Runner.xcworkspace \
+    -scheme Runner \
+    -destination "platform=iOS Simulator,name=${IOS_SIMULATOR:-iPhone 17}" >"$log" 2>&1; then
+    grep -E "^Test [Cc]ase .* (passed|failed)|\*\* TEST" "$log"
+  else
+    grep -E "^Test [Cc]ase .* (passed|failed)|error:" "$log"
+    echo
+    echo "Last 100 lines of $log:"
+    tail -n 100 "$log"
+    return 1
+  fi
 }
 
 results=()

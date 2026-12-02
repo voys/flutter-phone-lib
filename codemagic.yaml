@@ -28,3 +28,5 @@ workflows:
         test_report: example/build/flutter_phone_lib/test-results/testDebugUnitTest/*.xml
       - name: iOS tests
         script: tool/test.sh ios
+    artifacts:
+      - build/test-results/*
