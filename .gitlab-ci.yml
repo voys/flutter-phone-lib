@@ -15,6 +15,8 @@ tests:
   script:
     - dart pub global run ci_utils:build_via_codemagic
   after_script:
+    # after_script starts in a fresh container, so ci-utils has to be activated again.
+    - !reference [tests, before_script]
     - dart pub global run ci_utils:cancel_codemagic_build
   artifacts:
     when: always
