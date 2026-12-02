@@ -319,26 +319,56 @@ Future<String> _startCodemagicBuild({
   required String workflowId,
   required String branch,
   required List<String> labels,
-}) async => HttpClient()
-    .postUrl(Uri.parse(_codemagicBaseUrl))
-    .then((request) {
-      request.headers.set('x-auth-token', apiToken);
-      request.headers.set('Content-Type', 'application/json');
-      request.write(
-        json.encode({
-          'appId': appId,
-          'workflowId': workflowId,
-          'branch': branch,
-          'labels': labels,
-        }),
-      );
+}) async {
+  for (final (name, value) in [
+    ('CODEMAGIC_APP_ID', appId),
+    ('CODEMAGIC_API_TOKEN', apiToken),
+    ('CODEMAGIC_WORKFLOW', workflowId),
+  ]) {
+    if (value.isEmpty) _failToStart('$name is not set.');
+  }
 
-      return request.close();
-    })
-    .then(readResponse)
-    .then(jsonDecode)
-    .then((value) => value as Map<String, dynamic>)
-    .then((response) => response['buildId'] as String);
+  final request = await HttpClient().postUrl(Uri.parse(_codemagicBaseUrl));
+  request.headers.set('x-auth-token', apiToken);
+  request.headers.set('Content-Type', 'application/json');
+  request.write(
+    json.encode({
+      'appId': appId,
+      'workflowId': workflowId,
+      'branch': branch,
+      'labels': labels,
+    }),
+  );
+  final response = await request.close();
+  final body = await readResponse(response);
+  final buildId = switch (_tryJsonDecode(body)) {
+    {'buildId': final String buildId} => buildId,
+    _ => null,
+  };
+
+  if (response.statusCode ~/ 100 != 2 || buildId == null) {
+    _failToStart('Codemagic replied HTTP ${response.statusCode}: $body');
+  }
+
+  return buildId;
+}
+
+Object? _tryJsonDecode(String body) {
+  try {
+    return jsonDecode(body);
+  } on FormatException {
+    return null;
+  }
+}
+
+Never _failToStart(String reason) {
+  printBox(
+    ['✗ Unable to start the Codemagic build', reason],
+    color: ansiRed,
+    titleStyle: '$ansiBold$ansiRed',
+  );
+  exit(1);
+}
 
 Future<_CodemagicBuild> _fetchCodemagicBuild({
   required String apiToken,
