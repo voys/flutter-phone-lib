@@ -9,10 +9,15 @@ tests:
   timeout: 1 hour
   variables:
     CODEMAGIC_WORKFLOW: tests
+    CI_UTILS_REF: v1.0.0
+  before_script:
+    - dart pub global activate --source git
+      "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.wearespindle.com/mobile/utils/ci-utils.git"
+      --git-ref "$CI_UTILS_REF"
   script:
-    - dart tool/ci/build_via_codemagic.dart
+    - dart pub global run ci_utils:build_via_codemagic
   after_script:
-    - dart tool/ci/cancel_codemagic_build.dart
+    - dart pub global run ci_utils:cancel_codemagic_build
   artifacts:
     when: always
     reports:
