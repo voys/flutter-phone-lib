@@ -9,11 +9,10 @@ tests:
   timeout: 1 hour
   variables:
     CODEMAGIC_WORKFLOW: tests
-    CI_UTILS_REF: v1.0.0
   before_script:
     - dart pub global activate --source git
       "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.wearespindle.com/mobile/utils/ci-utils.git"
-      --git-ref "$CI_UTILS_REF"
+      --git-ref main
   script:
     - dart pub global run ci_utils:build_via_codemagic
   after_script:
