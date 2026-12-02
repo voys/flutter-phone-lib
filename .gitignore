@@ -79,3 +79,7 @@ example/ios/flutter/ephemeral/
 
 # Note: Generated files must be included in the git repository for pub.dev
 # See this Github issue for more information: https://github.com/dart-lang/pub/issues/2222
+
+# Written by tool/ci/build_via_codemagic.dart
+annotations.json
+codemagic_build_id

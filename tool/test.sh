@@ -34,7 +34,8 @@ fi
 # Each suite is run as a condition, where `set -e` doesn't apply: chain with &&.
 dart() {
   "${flutter[@]}" analyze --no-pub &&
-    "${flutter[@]}" test --no-pub --reporter github
+    "${flutter[@]}" test --no-pub --reporter github \
+      --file-reporter json:build/test-results/dart.json
 }
 
 android() {
