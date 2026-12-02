@@ -1,7 +1,6 @@
 workflow:
   rules:
     - if: $CI_MERGE_REQUEST_IID
-    - if: $CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH
 
 # Every suite runs on Codemagic, as the iOS one needs macOS: see codemagic.yaml.
 tests:
@@ -9,10 +8,16 @@ tests:
   timeout: 1 hour
   variables:
     CODEMAGIC_WORKFLOW: tests
+  before_script:
+    - dart pub global activate --source git
+      "https://gitlab-ci-token:${CI_JOB_TOKEN}@gitlab.wearespindle.com/mobile/utils/ci-utils.git"
+      --git-ref main
   script:
-    - dart tool/ci/build_via_codemagic.dart
+    - dart pub global run ci_utils:build_via_codemagic
   after_script:
-    - dart tool/ci/cancel_codemagic_build.dart
+    # after_script starts in a fresh container, so ci-utils has to be activated again.
+    - !reference [tests, before_script]
+    - dart pub global run ci_utils:cancel_codemagic_build
   artifacts:
     when: always
     reports:
