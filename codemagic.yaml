@@ -27,6 +27,10 @@ workflows:
           tool/test.sh android
         test_report: example/build/flutter_phone_lib/test-results/testDebugUnitTest/*.xml
       - name: iOS tests
-        script: tool/test.sh ios
+        script: |
+          # The example app bundles its credentials file as an asset, but the
+          # bridge tests never read it.
+          touch example/.env
+          tool/test.sh ios
     artifacts:
       - build/test-results/*
