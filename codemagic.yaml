@@ -1,0 +1,36 @@
+workflows:
+  # Started by the tests job in .gitlab-ci.yml.
+  tests:
+    name: Tests
+    max_build_duration: 60
+    instance_type: mac_mini_m2
+    environment:
+      # Keep in step with the Flutter version the lockfiles were resolved with.
+      flutter: 3.50.0
+      xcode: 26.5.1
+      java: 17
+    cache:
+      cache_paths:
+        - $HOME/.gradle/caches
+        - $HOME/.pub-cache
+    triggering:
+      events: []
+    scripts:
+      - name: Dart tests
+        script: tool/test.sh dart
+        test_report: build/test-results/dart.json
+      - name: Android tests
+        script: |
+          # The example app's build refuses to configure without one, but the
+          # plugin's unit tests never use it.
+          echo '{}' > example/android/app/google-services.json
+          tool/test.sh android
+        test_report: example/build/flutter_phone_lib/test-results/testDebugUnitTest/*.xml
+      - name: iOS tests
+        script: |
+          # The example app bundles its credentials file as an asset, but the
+          # bridge tests never read it.
+          touch example/.env
+          tool/test.sh ios
+    artifacts:
+      - build/test-results/*
