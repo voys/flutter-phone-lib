@@ -79,6 +79,16 @@ class VoIPLib {
         linphone.configureAudioSession()
     }
 
+    /// Tell Linphone that CallKit activated or deactivated the audio session.
+    /// Must be called from the `CXProviderDelegate`'s `didActivate` and `didDeactivate`, whether or not
+    /// a call still exists: by the time CallKit deactivates the session the call has usually ended.
+    ///
+    /// - Parameters:
+    ///     - enabled: Whether the audio session is active
+    func setAudio(enabled: Bool) {
+        linphone.setAudio(enabled: enabled)
+    }
+
     /// Call a phone number
     ///
     /// - Parameters:

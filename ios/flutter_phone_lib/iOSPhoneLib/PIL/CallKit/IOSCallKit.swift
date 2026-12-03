@@ -235,10 +235,8 @@ extension IOSCallKit: CXProviderDelegate {
     public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
         pil.writeLog("CallKit activated the audio session: \(audioSession.stateForLog)")
 
-        callExists { call in
-            voipLib.actions(call: call).setAudio(enabled: true)
-        }
-        
+        voipLib.setAudio(enabled: true)
+
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true, block: { timer in
             if self.pil.calls.activeCall == nil {
                 timer.invalidate()
@@ -251,9 +249,9 @@ extension IOSCallKit: CXProviderDelegate {
     public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
         pil.writeLog("CallKit deactivated the audio session")
 
-        callExists { call in
-            voipLib.actions(call: call).setAudio(enabled: false)
-        }
+        // Not tied to a call: the call has usually been removed by the time CallKit deactivates the
+        // session, and Linphone must still be told, or it treats the session as active on the next call.
+        voipLib.setAudio(enabled: false)
     }
 }
 
