@@ -74,7 +74,7 @@ public class AudioManager {
     }
     
     private func isRouteAvailable(_ route: AudioRoute) -> Bool {
-        return linphoneAudio.hasAudioRouteAvailable(.phone)
+        return linphoneAudio.hasAudioRouteAvailable(route)
     }
     
     private func findBluetoothName() -> String? {
