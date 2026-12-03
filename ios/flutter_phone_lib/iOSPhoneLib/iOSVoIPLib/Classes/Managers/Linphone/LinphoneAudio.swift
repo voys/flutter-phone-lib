@@ -90,7 +90,7 @@ internal class LinphoneAudio {
 internal extension AudioDevice {
     var asRoute: AudioRoute {
         switch type {
-            case .AuxLine, .Microphone, .Earpiece, .GenericUsb, .Telephony, .Unknown: return .phone
+            case .AuxLine, .Microphone, .Earpiece, .GenericUsb, .Hdmi, .Telephony, .Unknown: return .phone
             case .Speaker: return .speaker
             case .Bluetooth, .BluetoothA2DP, .Headset, .Headphones, .HearingAid: return .bluetooth
         }
