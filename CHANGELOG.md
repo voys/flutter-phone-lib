@@ -1,5 +1,10 @@
 # Changelog
 
+## [1.0.16] - 2026-12-03
+
+- Updated the Linphone SDK to 5.5.46 on Android (was 5.5.35) and iOS (was 5.4.24). It fixes registration not noticing a lost connection after registering, and security issues in RTP/RTCP, SIP and TLS handling. On iOS it also fixes an audio route bug when switching device during a call, and removes the iSAC and iLBC codecs.
+- Fixed a bug on Android where the proximity sensor could turn the screen off during a call while the app was in the background, for example while the user was in another app.
+
 ## [1.0.15] - 2026-12-01
 
 - Brings the changes from 1.0.12 and 1.0.13 into the same line as 1.0.14. They were released separately, so 1.0.14 did not have them: the SIP password is kept in secure storage, and on iOS `start` stores and `stop` removes the SIP account.
