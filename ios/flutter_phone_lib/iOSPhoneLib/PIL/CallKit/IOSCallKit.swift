@@ -189,6 +189,7 @@ extension IOSCallKit: CXProviderDelegate {
 
     public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
         callExists(action) { call in
+            voipLib.configureAudioSession()
             voipLib.actions(call: call).accept()
             action.fulfill()
         }
@@ -203,6 +204,8 @@ extension IOSCallKit: CXProviderDelegate {
 
     public func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         if let number = action.handle.value as? String {
+            voipLib.configureAudioSession()
+
             if !self.voipLib.call(to: number) {
                 self.pil.events.broadcast(event: .outgoingCallSetupFailed(reason: .unknown))
             }

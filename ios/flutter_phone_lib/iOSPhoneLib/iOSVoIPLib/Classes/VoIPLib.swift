@@ -72,6 +72,13 @@ class VoIPLib {
         linphone.unregisterAndWait(completion: completion)
     }
     
+    /// Configure the audio session for a call with Linphone's settings.
+    /// Linphone requires this in the `CXProviderDelegate` callbacks that start an outgoing call
+    /// or answer an incoming call, so the session is set up before CallKit activates it.
+    func configureAudioSession() {
+        linphone.configureAudioSession()
+    }
+
     /// Call a phone number
     ///
     /// - Parameters:
