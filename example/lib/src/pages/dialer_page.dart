@@ -1,8 +1,6 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:permission_handler/permission_handler.dart';
 
+import '../permissions.dart';
 import '../phone.dart';
 import '../widgets/call_button.dart';
 import '../widgets/keypad.dart';
@@ -51,25 +49,10 @@ class _DialerPageState extends State<DialerPage> {
       return;
     }
 
-    if (!await _requestCallingPermissions()) return;
+    if (!await requestCallingPermissions()) return;
 
     await _phone.saveLastDialedNumber(_digits);
     await _phone.phoneLib.call(_digits);
-  }
-
-  Future<bool> _requestCallingPermissions() async {
-    final permissions = Platform.isAndroid
-        ? [
-            Permission.microphone,
-            Permission.phone,
-            Permission.bluetoothConnect,
-            Permission.contacts,
-          ]
-        : [Permission.microphone];
-
-    final statuses = await permissions.request();
-
-    return statuses[Permission.microphone]?.isGranted ?? false;
   }
 
   @override

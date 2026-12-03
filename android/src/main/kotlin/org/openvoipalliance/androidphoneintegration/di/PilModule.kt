@@ -3,6 +3,8 @@ package org.openvoipalliance.androidphoneintegration.di
 import android.app.NotificationManager
 import android.telecom.TelecomManager
 import android.telephony.TelephonyManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.ProcessLifecycleOwner
 import org.koin.android.ext.koin.androidContext
 import org.koin.dsl.module
 import org.openvoipalliance.androidphoneintegration.PIL
@@ -92,4 +94,6 @@ val pilModule = module {
 
     single { LinphoneSipActiveCallControlsRepository(get()) }
     single { LinphoneSipSessionRepository(get(), get()) }
+
+    single<Lifecycle> { ProcessLifecycleOwner.get().lifecycle }
 }
