@@ -232,7 +232,9 @@ extension IOSCallKit: CXProviderDelegate {
         }
     }
 
-    public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {        
+    public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+        pil.writeLog("CallKit activated the audio session: \(audioSession.stateForLog)")
+
         callExists { call in
             voipLib.actions(call: call).setAudio(enabled: true)
         }
@@ -247,6 +249,8 @@ extension IOSCallKit: CXProviderDelegate {
     }
 
     public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
+        pil.writeLog("CallKit deactivated the audio session")
+
         callExists { call in
             voipLib.actions(call: call).setAudio(enabled: false)
         }
