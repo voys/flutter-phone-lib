@@ -9,6 +9,9 @@ import android.os.Build
 import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
+import androidx.lifecycle.DefaultLifecycleObserver
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
 import org.linphone.core.tools.Log
 import org.linphone.core.tools.service.CoreService
 import org.openvoipalliance.androidphoneintegration.PIL
@@ -30,11 +33,19 @@ internal class VoIPService : CoreService(), PILEventListener {
     private val incomingCallNotification: IncomingCallNotification by di.koin.inject()
     private val powerManager by lazy { getSystemService(PowerManager::class.java) }
     private val notificationManger: NotificationManager by di.koin.inject()
+    private val appLifecycle: Lifecycle by di.koin.inject()
 
     private var timer: Timer? = null
     private var wakeLock: PowerManager.WakeLock? = null
 
     private val handler by lazy { Handler(Looper.getMainLooper()) }
+
+    // Outside the app the user is looking at something else, so covering the sensor shouldn't
+    // turn their screen off.
+    private val appVisibilityObserver = object : DefaultLifecycleObserver {
+        override fun onStart(owner: LifecycleOwner) = enableProximitySensor()
+        override fun onStop(owner: LifecycleOwner) = disableProximitySensor()
+    }
 
     private val callEventLoop = object : Runnable {
         override fun run() {
@@ -86,7 +97,7 @@ internal class VoIPService : CoreService(), PILEventListener {
         pil.events.listen(this)
 
         pil.writeLog("Starting the VoIP Service and creating notification channels")
-        enableProximitySensor()
+        appLifecycle.addObserver(appVisibilityObserver)
         handler.post(callEventLoop)
         showForegroundServiceNotification(false)
 
@@ -99,6 +110,7 @@ internal class VoIPService : CoreService(), PILEventListener {
 
         timer?.cancel()
         handler.removeCallbacks(callEventLoop)
+        appLifecycle.removeObserver(appVisibilityObserver)
         disableProximitySensor()
         pil.events.stopListening(this)
         hideForegroundServiceNotification()
