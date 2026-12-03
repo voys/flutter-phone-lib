@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.0.17] - 2026-12-03
+
+- Linphone's audio is now only switched on and off when CallKit activates or deactivates the audio session, and it is always told when the session is deactivated. Before, the audio was switched on twice per call, and after a call Linphone still treated the session as active, so the next call started its audio at the wrong sample rate and restarted it.
+- On iOS, the audio session is now set up for a voice call before CallKit activates it, as Linphone requires when starting or answering a call.
+- Fixed a bug on iOS where the default audio route was always Bluetooth, even with no Bluetooth device connected.
+- On iOS, the audio session's category, mode, sample rate and route are now logged when CallKit activates it and on every route change, to help diagnose audio problems.
+
 ## [1.0.16] - 2026-12-03
 
 - Updated the Linphone SDK to 5.5.46 on Android (was 5.5.35) and iOS (was 5.4.24). It fixes registration not noticing a lost connection after registering, and security issues in RTP/RTCP, SIP and TLS handling. On iOS it also fixes an audio route bug when switching device during a call, and removes the iSAC and iLBC codecs.
