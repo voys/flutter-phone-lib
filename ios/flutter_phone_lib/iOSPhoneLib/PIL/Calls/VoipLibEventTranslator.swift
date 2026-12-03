@@ -43,7 +43,6 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
         }
         
         pil.writeLog("Setting up the outgoing call")
-        pil.voipLib.actions(call: call).setAudio(enabled: true)
         pil.events.broadcast(event: .outgoingCallStarted(state: pil.sessionState))
     }
 
@@ -60,13 +59,8 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
             return
         }
         
-        // Audio is enabled in outgoingCallCreated for outgoing calls because we want
-        // to start the audio session earlier than incoming calls that are still
-        // ringing.
-        if call.isIncoming {
-            pil.voipLib.actions(call: call).setAudio(enabled: true)
-        }
-        
+        // Linphone's audio is only activated from CallKit's didActivate (see IOSCallKit),
+        // activating it here as well restarts the audio unit once CallKit activates the session.
         pil.events.broadcast(event: .callConnected(state: pil.sessionState))
     }
 
