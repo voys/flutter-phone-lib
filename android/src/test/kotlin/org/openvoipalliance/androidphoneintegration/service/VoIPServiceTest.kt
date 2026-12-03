@@ -4,6 +4,9 @@ import android.app.Notification
 import android.app.NotificationManager
 import android.app.Service
 import android.os.Looper
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleOwner
+import androidx.lifecycle.LifecycleRegistry
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -13,6 +16,7 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -58,6 +62,8 @@ class VoIPServiceTest {
     private val incoming = Notification()
     private val connection = mockk<Connection>(relaxed = true)
     private val state = mockk<CallSessionState>()
+    private val appOwner = mockk<LifecycleOwner>()
+    private val appLifecycle = LifecycleRegistry(appOwner)
     private lateinit var service: VoIPService
 
     @Before
@@ -71,6 +77,7 @@ class VoIPServiceTest {
             single { callNotification }
             single { incomingCallNotification }
             single { application.getSystemService(NotificationManager::class.java) }
+            single<Lifecycle> { appLifecycle }
         }
         every { pil.calls } returns calls
         every { pil.events } returns events
@@ -135,20 +142,50 @@ class VoIPServiceTest {
     }
 
     @Test
-    fun `starting listens to events, keeps the screen off near the ear and updates the duration`() {
+    fun `starting listens to events and updates the duration`() {
         calls.add(voipLibCall())
 
         assertEquals(Service.START_STICKY, service.onStartCommand(null, 0, 1))
 
         verify { events.listen(service) }
         assertForeground(4567, ongoing)
-        val wakeLock = ShadowPowerManager.getLatestWakeLock()
-        assertTrue(wakeLock.isHeld)
-        assertEquals("Vialer::ProximitySensor", shadowOf(wakeLock).tag)
 
         shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
         verify(atLeast = 2) { events.broadcast(CallDurationUpdated::class) }
         assertFalse(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun `starting while the app is in the foreground keeps the screen off near the ear`() {
+        appLifecycle.currentState = Lifecycle.State.STARTED
+
+        service.onStartCommand(null, 0, 1)
+
+        val wakeLock = ShadowPowerManager.getLatestWakeLock()
+        assertTrue(wakeLock.isHeld)
+        assertEquals("Vialer::ProximitySensor", shadowOf(wakeLock).tag)
+    }
+
+    @Test
+    fun `starting while the app is in the background leaves the screen on near the ear`() {
+        appLifecycle.currentState = Lifecycle.State.CREATED
+
+        service.onStartCommand(null, 0, 1)
+
+        assertNull(ShadowPowerManager.getLatestWakeLock())
+    }
+
+    @Test
+    fun `the screen only turns off near the ear while the app is in the foreground`() {
+        appLifecycle.currentState = Lifecycle.State.STARTED
+        service.onStartCommand(null, 0, 1)
+        val first = ShadowPowerManager.getLatestWakeLock()
+
+        appLifecycle.currentState = Lifecycle.State.CREATED
+        assertFalse(first.isHeld)
+
+        appLifecycle.currentState = Lifecycle.State.STARTED
+        assertTrue(ShadowPowerManager.getLatestWakeLock().isHeld)
     }
 
     @Test
@@ -161,6 +198,7 @@ class VoIPServiceTest {
 
     @Test
     fun `destroying releases the screen lock and the notification`() {
+        appLifecycle.currentState = Lifecycle.State.STARTED
         service.onStartCommand(null, 0, 1)
         val wakeLock = ShadowPowerManager.getLatestWakeLock()
 
@@ -171,6 +209,16 @@ class VoIPServiceTest {
             events.stopListening(service)
             callNotification.cancel()
         }
+    }
+
+    @Test
+    fun `the app returning to the foreground after destroying doesn't take the screen lock`() {
+        service.onStartCommand(null, 0, 1)
+        service.onDestroy()
+
+        appLifecycle.currentState = Lifecycle.State.STARTED
+
+        assertNull(ShadowPowerManager.getLatestWakeLock())
     }
 
     @Test

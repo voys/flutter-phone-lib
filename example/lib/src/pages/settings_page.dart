@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 
+import '../permissions.dart';
 import '../phone.dart';
 import '../voipgrid.dart';
 
@@ -157,6 +158,8 @@ class _SettingsPageState extends State<SettingsPage> {
         port: int.tryParse(_port.text.trim()) ?? 0,
         secure: _secure,
       );
+
+      await requestCallingPermissions();
 
       final started = await _phone.start();
 
