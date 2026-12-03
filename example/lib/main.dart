@@ -7,6 +7,7 @@ import 'src/pages/call_page.dart';
 import 'src/pages/dialer_page.dart';
 import 'src/pages/incoming_call_page.dart';
 import 'src/pages/settings_page.dart';
+import 'src/permissions.dart';
 import 'src/phone.dart';
 
 Future<void> main() async {
@@ -15,8 +16,8 @@ Future<void> main() async {
   await Phone.instance.load();
 
   unawaited(
-    Phone.instance
-        .start()
+    requestCallingPermissions()
+        .then((_) => Phone.instance.start())
         .catchError((Object e) => debugPrint('Failed to start: $e')),
   );
 
