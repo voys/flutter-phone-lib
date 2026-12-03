@@ -36,7 +36,7 @@ public class Actions {
     }
     
     /// Enable/disable the audio VoIPLibCall.
-    /// This is a `VoIPLibCallKit` support function. Which must be VoIPLibCalled by the `CXProviderDelegate` on `didActivate` and `didDeactivate`.
+    /// This is a `VoIPLibCallKit` support function.
     ///
     /// - Parameters:
     ///     - enabled: State of audio

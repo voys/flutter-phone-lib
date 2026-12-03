@@ -142,7 +142,7 @@ public class AudioManager {
 
 internal extension AVAudioSession {
     /// The session settings that decide the hardware sample rate, logged to diagnose audio
-    /// that is played back at the wrong rate (e.g. helium or robotic audio).
+    /// that is played back at the wrong rate (e.g. robotic audio).
     var stateForLog: String {
         let outputs = currentRoute.outputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")
         let inputs = currentRoute.inputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")

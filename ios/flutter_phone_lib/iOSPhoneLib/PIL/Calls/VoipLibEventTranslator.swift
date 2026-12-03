@@ -59,8 +59,6 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
             return
         }
         
-        // Linphone's audio is only activated from CallKit's didActivate (see IOSCallKit),
-        // activating it here as well restarts the audio unit once CallKit activates the session.
         pil.events.broadcast(event: .callConnected(state: pil.sessionState))
     }
 
