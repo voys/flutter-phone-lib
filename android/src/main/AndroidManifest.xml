@@ -42,7 +42,7 @@
         <receiver
             android:name="org.openvoipalliance.androidphoneintegration.service.NotificationButtonReceiver"
             android:enabled="true"
-            android:exported="true" />
+            android:exported="false" />
 
         <service
             android:name="org.openvoipalliance.androidphoneintegration.push.FcmService"
