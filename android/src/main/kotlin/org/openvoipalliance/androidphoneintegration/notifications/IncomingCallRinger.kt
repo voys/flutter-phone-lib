@@ -25,6 +25,10 @@ class IncomingCallRinger(
             false -> Settings.System.DEFAULT_RINGTONE_URI
         }
 
+    private val userChoseNoRingtone
+        get() = !pil.preferences.useApplicationProvidedRingtone &&
+            RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE) == null
+
     private val isOnSilentOrVibrate
         get() = manager.ringerMode != AudioManager.RINGER_MODE_NORMAL
 
@@ -107,6 +111,11 @@ class IncomingCallRinger(
      * null will be returned.
      */
     private fun MediaPlayer.findRingtone(): MediaPlayer? {
+        if (userChoseNoRingtone) {
+            log("The user has chosen not to have a ringtone, not playing anything.")
+            return null
+        }
+
         try {
             log("Attempting to use the ringtone uri: $ringtone", LogLevel.WARNING)
             setDataSource(context, ringtone)

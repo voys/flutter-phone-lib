@@ -4,6 +4,7 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.net.Uri
 import android.os.Looper
 import android.provider.Settings
@@ -52,6 +53,7 @@ class IncomingCallRingerTest {
         }
         ShadowMediaPlayer.addMediaInfo(dataSource(Settings.System.DEFAULT_RINGTONE_URI), MediaInfo(1000, 0))
         ShadowMediaPlayer.addMediaInfo(dataSource(appRingtone), MediaInfo(1000, 0))
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, Settings.System.DEFAULT_RINGTONE_URI)
     }
 
     @After
@@ -96,6 +98,26 @@ class IncomingCallRingerTest {
 
         assertTrue(players.isEmpty())
         verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+    }
+
+    @Test
+    fun `nothing rings when the user chose no ringtone`() {
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, null)
+
+        ringer.start()
+
+        assertEquals(State.END, players.single().state)
+        verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+    }
+
+    @Test
+    fun `the app's own ringtone still rings when the user chose no ringtone`() {
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, null)
+        every { pil.preferences } returns Preferences(useApplicationProvidedRingtone = true)
+
+        ringer.start()
+
+        assertEquals(dataSource(appRingtone), players.single().dataSource)
     }
 
     @Test
