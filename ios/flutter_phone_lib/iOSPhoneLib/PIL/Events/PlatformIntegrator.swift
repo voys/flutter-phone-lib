@@ -55,8 +55,8 @@ class PlatformIntegrator: PILEventDelegate {
         }
     }
     
-    internal func notifyIfMissedCall(call: VoIPLibCall) {
-        if !call.wasMissed { return }
+    internal func notifyIfMissedCall(call: VoIPLibCall, declinedWhileInCall: Bool = false) {
+        if !call.wasMissed && !declinedWhileInCall { return }
         
         if !pil.app.notifyOnMissedCall { return }
         

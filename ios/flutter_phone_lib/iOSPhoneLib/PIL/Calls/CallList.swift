@@ -44,7 +44,7 @@ class CallList {
         return index
     }
     
-    private func callExists(call: VoIPLibCall) -> Bool {
+    func callExists(call: VoIPLibCall) -> Bool {
         for listedCall in callArray {
             if listedCall.callHash == call.callHash {
                 return true

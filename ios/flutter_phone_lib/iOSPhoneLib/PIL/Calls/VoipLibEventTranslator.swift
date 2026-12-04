@@ -11,6 +11,9 @@ import CallKit
 class VoipLibEventTranslator: VoIPLibCallDelegate {
     
     private let pil: PIL
+
+    /// Calls declined because we were already in one; the user is still told about them as missed calls.
+    private var declinedWhileInCall = Set<Int>()
     
     init(pil: PIL) {
         self.pil = pil
@@ -21,7 +24,11 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
         pil.writeLog("VoipLib event incomingCallReceived: \(incomingCall.callId)")
         
         if (pil.calls.isInCall) {
-            pil.writeLog("Ignoring incoming call: \(incomingCall.callId) as we are in a call already")
+            pil.writeLog("Declining incoming call: \(incomingCall.callId) as we are in a call already")
+            if let hash = incomingCall.callHash {
+                declinedWhileInCall.insert(hash)
+            }
+            _ = pil.voipLib.actions(call: incomingCall).declineAsBusy()
             return
         }
         
@@ -64,6 +71,11 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
 
     public func callEnded(_ call: VoIPLibCall) {
         pil.writeLog("VoipLib event callEnded")
+
+        if !pil.calls.contains(voipLibCall: call) {
+            pil.writeLog("Ignoring the end of a call we never set up: \(call.callId)")
+            return
+        }
         
         let currentSessionState = pil.sessionState
         let isInTransfer = pil.calls.isInTransfer
@@ -87,6 +99,7 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
     }
     
     public func callReleased(_ call: VoIPLibCall) {
-        pil.platformIntegrator.notifyIfMissedCall(call: call)
+        let wasDeclinedWhileInCall = call.callHash.map { declinedWhileInCall.remove($0) != nil } ?? false
+        pil.platformIntegrator.notifyIfMissedCall(call: call, declinedWhileInCall: wasDeclinedWhileInCall)
     }
 }

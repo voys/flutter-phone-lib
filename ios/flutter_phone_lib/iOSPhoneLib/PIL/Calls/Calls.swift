@@ -66,4 +66,8 @@ public class Calls {
     public func remove(voipLibCall: VoIPLibCall) {
         list.remove(call: voipLibCall)
     }
+
+    func contains(voipLibCall: VoIPLibCall) -> Bool {
+        list.callExists(call: voipLibCall)
+    }
 }

@@ -289,6 +289,15 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
         }
     }
     
+    func declineCall(for call: VoIPLibCall, reason: Reason) -> Bool {
+        do {
+            try call.linphoneCall.decline(reason: reason)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func endCall(for call: VoIPLibCall) -> Bool {
         do {
             try call.linphoneCall.terminate()
