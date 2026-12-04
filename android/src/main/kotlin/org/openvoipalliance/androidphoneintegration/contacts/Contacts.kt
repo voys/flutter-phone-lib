@@ -48,9 +48,11 @@ internal class Contacts(private val context: Context) {
             null,
         ) ?: return null
 
-        return if (cursor.moveToFirst()) {
-            val displayName = cursor.getString(0)
-            val photoUri = cursor.getString(1)
+        return cursor.use {
+            if (!it.moveToFirst()) return null
+
+            val displayName = it.getString(0)
+            val photoUri = it.getString(1)
 
             if (displayName.isNullOrBlank()) return null
 
@@ -61,9 +63,7 @@ internal class Contacts(private val context: Context) {
                     else -> Uri.parse(photoUri)
                 }
             )
-        } else {
-            null
-        }.also { cursor.close() }
+        }
     }
 
     private val hasPermission: Boolean
