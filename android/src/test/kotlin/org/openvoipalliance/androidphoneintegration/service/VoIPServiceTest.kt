@@ -7,6 +7,7 @@ import android.os.Looper
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
+import io.mockk.clearMocks
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.mockkStatic
@@ -153,6 +154,20 @@ class VoIPServiceTest {
         shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
         verify(atLeast = 2) { events.broadcast(CallDurationUpdated::class) }
         assertFalse(shadowOf(service).isStoppedBySelf)
+    }
+
+    @Test
+    fun `starting again doesn't add another duration loop`() {
+        calls.add(voipLibCall())
+        service.onStartCommand(null, 0, 1)
+        service.onStartCommand(null, 0, 2)
+        service.onStartCommand(null, 0, 3)
+        shadowOf(Looper.getMainLooper()).idle()
+        clearMocks(events, answers = false, recordedCalls = true, childMocks = false, verificationMarks = true, exclusionRules = false)
+
+        shadowOf(Looper.getMainLooper()).idleFor(500, TimeUnit.MILLISECONDS)
+
+        verify(exactly = 1) { events.broadcast(CallDurationUpdated::class) }
     }
 
     @Test
