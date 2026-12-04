@@ -46,7 +46,7 @@ internal class LinphoneSipSessionRepository(private val pil: PIL, private val li
         val core = linphoneCoreInstanceManager.safeLinphoneCore ?: return null
 
         val address: Address = try {
-            core.interpretUrl(connectionParameters.asUrl())!!
+            core.interpretUrl(connectionParameters.asUrl()) ?: return null
         } catch (e: CoreException) {
             e.printStackTrace()
             return null

@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.ConnectionRequest
+import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import io.mockk.every
@@ -13,6 +14,7 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -80,6 +82,20 @@ class ConnectionServiceTest {
         assertEquals(TelecomManager.PRESENTATION_ALLOWED, connection.addressPresentation)
         assertEquals("Alice", connection.callerDisplayName)
         verify { voipLib.callTo("+31501234567") }
+    }
+
+    @Test
+    fun `an outgoing call that can't be placed fails the connection instead of crashing`() {
+        every { voipLib.callTo(any()) } throws Exception("Linphone is not ready")
+        val event = slot<OutgoingCallSetupFailed>()
+
+        val connection = service.onCreateOutgoingConnection(handle, request)
+
+        assertEquals(AndroidConnection.STATE_DISCONNECTED, connection.state)
+        assertEquals(DisconnectCause.ERROR, connection.disconnectCause.code)
+        assertNull(currentConnection)
+        verify { events.broadcast(capture(event)) }
+        assertEquals(CallSetupFailedEvent.Reason.UNKNOWN, event.captured.reason)
     }
 
     @Test
