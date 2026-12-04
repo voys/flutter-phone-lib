@@ -3,9 +3,11 @@ package org.openvoipalliance.androidphoneintegration.audio
 import android.content.Context
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.os.Handler
+import android.os.Looper
 import android.provider.Settings
-import java.util.*
-import kotlin.concurrent.schedule
+import org.openvoipalliance.androidphoneintegration.log
+import org.openvoipalliance.androidphoneintegration.logging.LogLevel
 
 class LocalDtmfToneGenerator(private val context: Context) {
 
@@ -27,9 +29,15 @@ class LocalDtmfToneGenerator(private val context: Context) {
             return
         }
 
-        ToneGenerator(STREAM, VOLUME_PERCENTAGE).apply {
-            startToneAndReleaseAfterPlayed(toneValue, DURATION)
+        // Throws when the system has run out of tone generators.
+        val generator = try {
+            ToneGenerator(STREAM, VOLUME_PERCENTAGE)
+        } catch (e: RuntimeException) {
+            log("Unable to play DTMF tone locally: ${e.message}", LogLevel.ERROR)
+            return
         }
+
+        generator.startToneAndReleaseAfterPlayed(toneValue, DURATION)
     }
 
     private fun convertCharacterToTone(tone: Char): Int? = when(tone) {
@@ -58,7 +66,5 @@ class LocalDtmfToneGenerator(private val context: Context) {
 fun ToneGenerator.startToneAndReleaseAfterPlayed(tone: Int, duration: Int) {
     startTone(tone, duration)
 
-    Timer().schedule((duration + 500).toLong()) {
-        release()
-    }
+    Handler(Looper.getMainLooper()).postDelayed({ release() }, (duration + 500).toLong())
 }
