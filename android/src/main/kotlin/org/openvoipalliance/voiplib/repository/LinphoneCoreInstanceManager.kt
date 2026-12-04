@@ -259,7 +259,11 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
     }
 
     override fun onTransferStateChanged(lc: Core, transfered: org.linphone.core.Call, newCallState: org.linphone.core.Call.State) {
-        voipLibConfig.callListener.attendedTransferMerged(Call(transfered))
+        log("Transfer state: $newCallState")
+
+        if (newCallState == LinphoneCall.State.Connected) {
+            voipLibConfig.callListener.attendedTransferMerged(Call(transfered))
+        }
     }
 
     /**

@@ -311,6 +311,21 @@ class LinphoneCoreInstanceManagerTest {
     }
 
     @Test
+    fun `a transfer is only merged once it has connected`() {
+        manager.initializeLinphone(config)
+        val transferred = mockk<LinphoneCall>(relaxed = true)
+
+        listOf(
+            LinphoneCall.State.OutgoingInit,
+            LinphoneCall.State.OutgoingProgress,
+            LinphoneCall.State.OutgoingRinging,
+            LinphoneCall.State.Error,
+        ).forEach { manager.onTransferStateChanged(core, transferred, it) }
+
+        verify(exactly = 0) { callListener.attendedTransferMerged(any()) }
+    }
+
+    @Test
     fun `linphone logs are forwarded at the matching level`() {
         manager.initializeLinphone(config)
         logs.clear()
