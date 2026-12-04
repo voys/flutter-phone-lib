@@ -47,6 +47,8 @@ extension PushKitDelegate: PKPushRegistryDelegate {
         }
     }
     
+    // The PIL, linphone and the middleware all expect the main thread, which a plain Task isn't on.
+    @MainActor
     private func handle(payload: PKPushPayload, for type: PKPushType) async {
         await waitForAuthToBeConfigured()
         
