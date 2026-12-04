@@ -128,8 +128,22 @@ class Connection internal constructor(
                 else -> phoneLib.actions(it).routeAudioToEarpiece(it)
             }
 
+            applyEchoSettings(onSpeaker = callAudioState?.route == CallAudioState.ROUTE_SPEAKER)
+
             pil.events.broadcast(Event.CallSessionEvent.AudioStateUpdated::class)
         }
+
+    /**
+     * The echo limiter is a brute-force method to prevent echo, it should only be used
+     * when it is really necessary, such as when the user is using the phone's speaker.
+     */
+    private fun applyEchoSettings(onSpeaker: Boolean) = calls.forEach {
+        it.linphoneCall.isEchoLimiterEnabled = onSpeaker
+        // Off the speaker, defer to the core, which disables software AEC on devices with a
+        // built-in one.
+        it.linphoneCall.isEchoCancellationEnabled =
+            !onSpeaker && it.linphoneCall.core.isEchoCancellationEnabled
+    }
 
     private fun destroyIfNoCallsExist() {
         if (calls.isInCall) return
