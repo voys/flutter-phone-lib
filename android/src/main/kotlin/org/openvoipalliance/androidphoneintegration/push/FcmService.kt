@@ -1,5 +1,7 @@
 package org.openvoipalliance.androidphoneintegration.push
 
+import android.os.Handler
+import android.os.Looper
 import android.os.SystemClock
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
@@ -21,6 +23,15 @@ internal class FcmService : FirebaseMessagingService() {
 
         if (!PIL.isInitialized) return
 
+        // Firebase calls this on a worker thread, but linphone may only be used from the main one.
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            handle(remoteMessage)
+        } else {
+            Handler(Looper.getMainLooper()).post { handle(remoteMessage) }
+        }
+    }
+
+    private fun handle(remoteMessage: RemoteMessage) {
         if (pil.auth.isNullOrInvalid) {
             log("Ignoring notification as there is no auth.")
             return
@@ -30,7 +41,7 @@ internal class FcmService : FirebaseMessagingService() {
 
         if (!middleware.inspect(remoteMessage)) {
             log("Client has inspected push message and determined this is not a call")
-            return super.onMessageReceived(remoteMessage)
+            return
         }
 
         log("Received FCM push message")
@@ -46,8 +57,6 @@ internal class FcmService : FirebaseMessagingService() {
             middleware.respond(remoteMessage, false, REJECTED_BY_ANDROID_TELECOM_FRAMEWORK)
             return
         }
-
-        
 
         // When booted from cold we often don't have network connectivity immediately,
         // this can cause issues. So if we detect this situation we will just continually wait

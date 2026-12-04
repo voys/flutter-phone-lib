@@ -63,6 +63,15 @@ class FcmServiceTest {
     }
 
     @Test
+    fun `a push received on a worker thread is handled on the main thread`() {
+        Thread { service.onMessageReceived(message) }.apply { start(); join() }
+        verify(exactly = 0) { helper.register(any()) }
+
+        shadowOf(Looper.getMainLooper()).idle()
+        verify { helper.register(any()) }
+    }
+
+    @Test
     fun `a call push that can't register reports why`() {
         service.onMessageReceived(message)
 
