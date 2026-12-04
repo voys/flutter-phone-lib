@@ -146,10 +146,9 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
             linphoneCore.removeDelegate(delegate: self.registrationListener)
             linphoneCore.addDelegate(delegate: self.registrationListener)
 
-            self.registrationCallbacks.append(callback)
-
             if (!linphoneCore.accountList.isEmpty) {
                 log("We are already registered, refreshing registration.")
+                self.registrationCallbacks.append(callback)
                 linphoneCore.refreshRegisters()
                 return
             }
@@ -161,6 +160,8 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
             try linphoneCore.addAuthInfo(info: createAuthInfo(auth: auth))
             linphoneCore.defaultAccount = account
             lastRegisteredCredentials = auth
+            // Only now, as a failure above is reported here and must not be reported again by the listener.
+            self.registrationCallbacks.append(callback)
         } catch (let error) {
             log("Linphone registration failed: \(error)")
             callback(.failed)
