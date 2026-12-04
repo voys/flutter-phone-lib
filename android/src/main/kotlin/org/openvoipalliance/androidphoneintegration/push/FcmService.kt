@@ -1,5 +1,6 @@
 package org.openvoipalliance.androidphoneintegration.push
 
+import android.os.SystemClock
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.*
@@ -99,7 +100,7 @@ internal class FcmService : FirebaseMessagingService() {
         val endTime = currentTime + AWAIT_CONNECTIVITY_TIME
 
         MainScope().launch {
-            while(isNetworkReachable) {
+            while (!isNetworkReachable) {
                 if (currentTime > endTime) {
                     log("We aren't getting connectivity, abandoning call")
                     middleware.respond(remoteMessage, false, NO_CONNECTIVITY)
@@ -117,7 +118,7 @@ internal class FcmService : FirebaseMessagingService() {
     private fun log(message: String) = logWithContext(message, "FCM-SERVICE")
 
     private val currentTime
-        get() = System.currentTimeMillis()
+        get() = SystemClock.elapsedRealtime()
 
     private val isNetworkReachable
         get() = pil.voipLib.isNetworkReachable

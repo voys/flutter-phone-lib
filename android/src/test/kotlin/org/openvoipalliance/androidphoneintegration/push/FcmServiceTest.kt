@@ -21,6 +21,7 @@ import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
+import java.util.concurrent.TimeUnit
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -130,17 +131,33 @@ class FcmServiceTest {
         }
     }
 
-    // The wait loop runs `while (isNetworkReachable)`, so without a network it doesn't wait at all.
     @Test
-    fun `without a network the push registers as soon as the main thread is free`() {
+    fun `without a network the push waits for it before registering`() {
+        var reachable = false
+        every { pil.voipLib.isNetworkReachable } answers { reachable }
+
+        service.onMessageReceived(message)
+        shadowOf(Looper.getMainLooper()).idleFor(FcmService.AWAIT_CONNECTIVITY_INTERVAL * 2, TimeUnit.MILLISECONDS)
+        verify(exactly = 0) { helper.register(any()) }
+
+        reachable = true
+        shadowOf(Looper.getMainLooper()).idleFor(FcmService.AWAIT_CONNECTIVITY_INTERVAL, TimeUnit.MILLISECONDS)
+        verify { helper.register(any()) }
+        verify(exactly = 0) { middleware.respond(message, false, UnavailableReason.NO_CONNECTIVITY) }
+    }
+
+    @Test
+    fun `without a network for too long the push is answered as unavailable`() {
         every { pil.voipLib.isNetworkReachable } returns false
 
         service.onMessageReceived(message)
-        verify(exactly = 0) { helper.register(any()) }
+        shadowOf(Looper.getMainLooper()).idleFor(
+            FcmService.AWAIT_CONNECTIVITY_TIME + FcmService.AWAIT_CONNECTIVITY_INTERVAL * 2,
+            TimeUnit.MILLISECONDS,
+        )
 
-        shadowOf(Looper.getMainLooper()).idle()
-        verify { helper.register(any()) }
-        verify(exactly = 0) { middleware.respond(message, false, UnavailableReason.NO_CONNECTIVITY) }
+        verify { middleware.respond(message, false, UnavailableReason.NO_CONNECTIVITY) }
+        verify(exactly = 0) { helper.register(any()) }
     }
 
     @Test
