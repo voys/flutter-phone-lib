@@ -18,6 +18,10 @@ class IOSCallKit: NSObject {
     private let notifications = NotificationCenter.default
     private let pil: PIL
     private let voipLib: VoIPLib
+
+    /// The observer also lists other apps' calls, such as cellular ones, which aren't ours to find or end.
+    private var ownCallUuids = Set<UUID>()
+    private var ownCalls: [CXCall] { controller.callObserver.calls.filter { ownCallUuids.contains($0.uuid) } }
         
     init(pil: PIL, voipLib: VoIPLib) {
         self.pil = pil
@@ -74,11 +78,7 @@ class IOSCallKit: NSObject {
         
         update.localizedCallerName = "\(callerName) (\(phoneNumber))"
 
-        provider.reportNewIncomingCall(with: UUID.init(), update: update) { error in
-            if error != nil {
-                self.pil.writeLog("ERROR: \(error?.localizedDescription)")
-            }
-        }
+        reportNewIncomingCall(update: update)
     
         performSanityCheck()
     }
@@ -89,8 +89,16 @@ class IOSCallKit: NSObject {
 
         pil.writeLog("Reporting an incoming call CallKit doesn't know about yet")
 
-        provider.reportNewIncomingCall(with: UUID(), update: createUpdate(call: call)) { error in
+        reportNewIncomingCall(update: createUpdate(call: call))
+    }
+
+    private func reportNewIncomingCall(update: CXCallUpdate) {
+        let uuid = UUID()
+        ownCallUuids.insert(uuid)
+
+        provider.reportNewIncomingCall(with: uuid, update: update) { error in
             if let error = error {
+                self.ownCallUuids.remove(uuid)
                 self.pil.writeLog("ERROR: \(error.localizedDescription)")
             }
         }
@@ -121,7 +129,7 @@ class IOSCallKit: NSObject {
             return
         }
         
-        guard let call = controller.callObserver.calls.last(where: { !$0.hasConnected && !$0.isOutgoing }) else {
+        guard let call = ownCalls.last(where: { !$0.hasConnected && !$0.isOutgoing }) else {
             pil.writeLog("Unable to find ringing call to cancel in CallKit")
             return
         }
@@ -131,7 +139,7 @@ class IOSCallKit: NSObject {
     }
     
     func endAllCalls(reason: CXCallEndedReason = CXCallEndedReason.remoteEnded, date: Date? = nil) {
-        controller.callObserver.calls.forEach { call in
+        ownCalls.forEach { call in
             pil.writeLog("Ending call with UUID: \(call.uuid), reason: \(reason.rawValue)")
             provider.reportCall(with: call.uuid, endedAt: date, reason: reason)
         }
@@ -144,11 +152,14 @@ class IOSCallKit: NSObject {
         }
         
         let handle = CXHandle(type: .phoneNumber, value: number)
-        let action = CXStartCallAction(call: UUID.init(), handle: handle)
+        let uuid = UUID()
+        let action = CXStartCallAction(call: uuid, handle: handle)
         action.isVideo = false
+        ownCallUuids.insert(uuid)
         
         controller.requestTransaction(with: action) { error in
             if let error = error {
+                self.ownCallUuids.remove(uuid)
                 self.pil.writeLog("Failed to start call: \(error.localizedDescription)")
                 self.pil.events.broadcast(event: .outgoingCallSetupFailed(reason: .rejectedByCallKit))
             }
@@ -183,16 +194,12 @@ class IOSCallKit: NSObject {
     }
     
     public func findCallUuid() -> UUID? {
-        if self.controller.callObserver.calls.count >= 1 {
-            return self.controller.callObserver.calls[0].uuid
-        } else {
-            return nil
-        }
+        ownCalls.first?.uuid
     }
 
     private var hasActiveCalls: Bool {
         get {
-            controller.callObserver.calls.count > 0
+            !ownCalls.isEmpty
         }
     }
 }
@@ -200,6 +207,7 @@ class IOSCallKit: NSObject {
 extension IOSCallKit: CXProviderDelegate {
     
     func providerDidReset(_ provider: CXProvider) {
+        ownCallUuids.removeAll()
         voipLib.terminateAllCalls()
     }
 
@@ -224,6 +232,9 @@ extension IOSCallKit: CXProviderDelegate {
 
             if !self.voipLib.call(to: number) {
                 self.pil.events.broadcast(event: .outgoingCallSetupFailed(reason: .unknown))
+                // Failing it ends the call in CallKit, which would otherwise stay up with nothing behind it.
+                action.fail()
+                return
             }
             action.fulfill()
         }
@@ -273,7 +284,11 @@ extension IOSCallKit: CXProviderDelegate {
 
 extension IOSCallKit: CXCallObserverDelegate {
     func callObserver(_ callObserver: CXCallObserver, callChanged call: CXCall) {
-        let callCount = callObserver.calls.count
+        if call.hasEnded {
+            ownCallUuids.remove(call.uuid)
+        }
+
+        let callCount = ownCalls.count
         
         if callCount >= 2 && pil.calls.isInCall {
             pil.writeLog("We have detected another call in CallKit while we are already in a Vialer call, remove it from CallKit")
