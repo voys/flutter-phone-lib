@@ -1,6 +1,8 @@
 package org.openvoipalliance.androidphoneintegration.call
 
+import android.annotation.SuppressLint
 import org.linphone.core.AudioDevice
+import org.linphone.core.Reason
 import org.openvoipalliance.androidphoneintegration.PIL
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSessionEvent.*
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSessionEvent.AttendedTransferEvent.*
@@ -20,11 +22,20 @@ internal class VoipLibEventTranslator(
     private val events: EventsManager
 ) : CallListener {
 
+    /**
+     * Calls declined because we were already in one; the user is still told about them as
+     * missed calls.
+     */
+    private val declinedWhileInCall = mutableSetOf<String>()
+
+    @SuppressLint("MissingPermission")
     override fun incomingCallReceived(call: Call) {
         log("incomingCallReceived: ${call.identifier}")
 
         if (calls.isInCall) {
-            log("Ignoring incoming call (${call.identifier}) as we are in a call already")
+            log("Declining incoming call (${call.identifier}) as we are in a call already")
+            declinedWhileInCall.add(call.identifier)
+            pil.voipLib.actions(call).decline(Reason.Busy)
             return
         }
 
@@ -63,6 +74,11 @@ internal class VoipLibEventTranslator(
     override fun callEnded(call: Call) {
         log("callEnded: ${call.identifier}")
 
+        if (!calls.callExists(call)) {
+            log("Ignoring the end of a call we never set up (${call.identifier})")
+            return
+        }
+
         val currentSessionState = pil.sessionState
         val isInTransfer = calls.isInTransfer
 
@@ -86,7 +102,10 @@ internal class VoipLibEventTranslator(
     }
 
     override fun callReleased(call: Call) {
-        pil.platformIntegrator.notifyIfMissedCall(call)
+        pil.platformIntegrator.notifyIfMissedCall(
+            call,
+            declinedWhileInCall = declinedWhileInCall.remove(call.identifier),
+        )
         pil.androidCallFramework.prune()
     }
 
