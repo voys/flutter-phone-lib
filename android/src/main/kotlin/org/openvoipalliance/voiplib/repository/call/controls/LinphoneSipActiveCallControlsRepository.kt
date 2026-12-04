@@ -10,6 +10,7 @@ import org.openvoipalliance.androidphoneintegration.logging.LogLevel
 import org.openvoipalliance.voiplib.model.AttendedTransferSession
 import org.openvoipalliance.voiplib.model.Call
 import org.openvoipalliance.voiplib.repository.LinphoneCoreInstanceManager
+import org.openvoipalliance.voiplib.repository.logIfFailed
 
 internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreInstanceManager: LinphoneCoreInstanceManager) {
 
@@ -22,9 +23,9 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
 
     fun setHold(call: Call, on: Boolean) {
         if (on) {
-            call.linphoneCall.pause()
+            pauseCall(call)
         } else {
-            call.linphoneCall.resume()
+            resumeCall(call)
         }
     }
 
@@ -34,28 +35,24 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
         return !core.isMicEnabled
     }
 
-    fun transferUnattended(call: Call, to: String) {
-        call.linphoneCall.transfer(to)
-    }
+    fun transferUnattended(call: Call, to: String) =
+        call.linphoneCall.transfer(to).logIfFailed("transfer the call")
 
-    fun finishAttendedTransfer(attendedTransferSession: AttendedTransferSession) {
-        attendedTransferSession.from.linphoneCall.transferToAnother(attendedTransferSession.to.linphoneCall)
-    }
+    fun finishAttendedTransfer(attendedTransferSession: AttendedTransferSession) =
+        attendedTransferSession.from.linphoneCall
+            .transferToAnother(attendedTransferSession.to.linphoneCall)
+            .logIfFailed("finish the attended transfer")
 
-    fun pauseCall(call: Call) {
-        call.linphoneCall.pause()
-    }
+    fun pauseCall(call: Call) = call.linphoneCall.pause().logIfFailed("pause the call")
 
-    fun resumeCall(call: Call) {
-        call.linphoneCall.resume()
-    }
+    fun resumeCall(call: Call) = call.linphoneCall.resume().logIfFailed("resume the call")
 
     fun sendDtmf(call: Call, dtmf: String) {
         if (dtmf.length == 1) {
             call.linphoneCall.sendDtmf(dtmf[0])
         } else {
             call.linphoneCall.sendDtmfs(dtmf)
-        }
+        }.logIfFailed("send DTMF")
     }
 
     fun provideCallInfo(call: Call): String =
@@ -192,8 +189,8 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
     )
 
     fun switchCall(from: Call, to: Call) {
-        from.linphoneCall.pause()
-        to.linphoneCall.resume()
+        pauseCall(from)
+        resumeCall(to)
     }
 }
 

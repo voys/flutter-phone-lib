@@ -6,13 +6,14 @@ import org.linphone.core.Reason
 import org.openvoipalliance.androidphoneintegration.PIL
 import org.openvoipalliance.voiplib.model.Call
 import org.openvoipalliance.voiplib.repository.LinphoneCoreInstanceManager
+import org.openvoipalliance.voiplib.repository.logIfFailed
 import org.linphone.core.Call as LinphoneCall
 
 internal class LinphoneSipSessionRepository(private val pil: PIL, private val linphoneCoreInstanceManager: LinphoneCoreInstanceManager) {
 
     fun acceptIncoming(call: Call) {
         try {
-            call.linphoneCall.accept()
+            call.linphoneCall.accept().logIfFailed("accept the call")
         } catch (e: CoreException) {
             e.printStackTrace()
         }
@@ -20,7 +21,7 @@ internal class LinphoneSipSessionRepository(private val pil: PIL, private val li
 
     fun declineIncoming(call: Call, reason: Reason) {
         try {
-            call.linphoneCall.decline(reason)
+            call.linphoneCall.decline(reason).logIfFailed("decline the call")
         } catch (e: CoreException) {
             e.printStackTrace()
         }
@@ -60,7 +61,7 @@ internal class LinphoneSipSessionRepository(private val pil: PIL, private val li
     }
 
     fun end(call: Call) {
-        call.linphoneCall.terminate()
+        call.linphoneCall.terminate().logIfFailed("end the call")
         if (linphoneCoreInstanceManager.safeLinphoneCore?.isInConference == true) {
             linphoneCoreInstanceManager.safeLinphoneCore?.terminateConference()
         }
