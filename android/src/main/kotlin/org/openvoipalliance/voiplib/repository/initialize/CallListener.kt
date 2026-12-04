@@ -51,7 +51,7 @@ interface CallListener {
     fun attendedTransferMerged(call: Call) {}
 
     /**
-     * The first time the streams are started for a call.
+     * The streams have started for a call, the first time or after it was resumed.
      */
     fun streamsStarted() {}
 

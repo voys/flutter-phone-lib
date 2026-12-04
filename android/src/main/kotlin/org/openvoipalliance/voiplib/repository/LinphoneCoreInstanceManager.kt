@@ -216,7 +216,7 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
             LinphoneCall.State.IncomingReceived -> voipLibConfig.callListener.incomingCallReceived(call)
             LinphoneCall.State.OutgoingInit -> voipLibConfig.callListener.outgoingCallCreated(call)
             LinphoneCall.State.StreamsRunning -> {
-                if (previousState == LinphoneCall.State.Connected) {
+                if (previousState == LinphoneCall.State.Connected || previousState == LinphoneCall.State.Resuming) {
                     voipLibConfig.callListener.streamsStarted()
                 }
             }

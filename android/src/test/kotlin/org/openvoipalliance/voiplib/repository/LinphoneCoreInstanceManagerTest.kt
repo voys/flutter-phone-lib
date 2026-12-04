@@ -235,7 +235,7 @@ class LinphoneCoreInstanceManagerTest {
     }
 
     @Test
-    fun `streams only count as started straight after connecting`() {
+    fun `streams count as started straight after connecting or resuming`() {
         manager.initializeLinphone(config)
         val linphoneCall = mockk<LinphoneCall>(relaxed = true)
 
@@ -245,9 +245,12 @@ class LinphoneCoreInstanceManagerTest {
         changeTo(LinphoneCall.State.StreamsRunning)
         changeTo(LinphoneCall.State.Paused)
         changeTo(LinphoneCall.State.StreamsRunning)
-
         verify(exactly = 1) { callListener.streamsStarted() }
-        verify(exactly = 1) { callListener.callUpdated(any()) }
+
+        changeTo(LinphoneCall.State.Resuming)
+        changeTo(LinphoneCall.State.StreamsRunning)
+        verify(exactly = 2) { callListener.streamsStarted() }
+        verify(exactly = 2) { callListener.callUpdated(any()) }
     }
 
     @Test
