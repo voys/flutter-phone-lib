@@ -85,9 +85,7 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                             pil.preferences = preferences
                             PhoneLibPlugin.savePreferences(preferences)
                         }
-                        case "sessionState": withSuccess(result) {
-                            result(pil.sessionState.toDictionary())
-                        }
+                        case "sessionState": result(pil.sessionState.toDictionary())
                         case "isRegistered": result(pil.isRegistered)
                         case "linphoneVersion": result(pil.linphoneVersion)
                         case "performEchoCancellationCalibration": withSuccess(result) {
