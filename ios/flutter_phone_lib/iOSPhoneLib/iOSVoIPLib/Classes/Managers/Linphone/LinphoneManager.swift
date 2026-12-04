@@ -405,7 +405,12 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     
     func sendDtmf(call: VoIPLibCall, dtmf: String) {
         do {
-            try call.linphoneCall.sendDtmfs(dtmfs: dtmf)
+            // sendDtmfs refuses while an earlier sequence is still being sent, dropping quickly typed digits.
+            if dtmf.count == 1, let digit = dtmf.first?.asciiValue {
+                try call.linphoneCall.sendDtmf(dtmf: CChar(digit))
+            } else {
+                try call.linphoneCall.sendDtmfs(dtmfs: dtmf)
+            }
         } catch (let error) {
             log("Sending dtmf failed: \(error)")
             return
