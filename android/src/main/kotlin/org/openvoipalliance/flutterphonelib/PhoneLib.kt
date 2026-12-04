@@ -141,7 +141,8 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
                         "unregister" -> pil.unregister { result.success(null) }
                         "stop" -> result.withSuccess {
                             context.authStore.clear()
-                            context.sharedPreferences.edit().clear().apply()
+                            // The user agent is kept, as start doesn't receive it again.
+                            context.sharedPreferences.edit().remove(Keys.PREFERENCES).apply()
                             pil.stop()
                         }
                         "updatePreferences" -> result.withSuccess {

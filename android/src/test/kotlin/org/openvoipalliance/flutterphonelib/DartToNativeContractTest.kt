@@ -138,13 +138,25 @@ class DartToNativeContractTest {
     }
 
     @Test
-    fun `stop clears the persisted state and stops the PIL`() {
+    fun `stop clears the persisted credentials and preferences and stops the PIL`() {
         invoke(contractCall("initializePhoneLib"))
         invoke(contractCall("PhoneLib.stop"))
 
-        assertTrue(application.sharedPreferences.all.isEmpty())
+        assertEquals(setOf(PhoneLib.Keys.USER_AGENT), application.sharedPreferences.all.keys)
+        assertNull(application.authStore.load())
         assertNull(passwords.password)
         verify { pil.stop() }
+    }
+
+    @Test
+    fun `after stop and start everything needed to start natively is persisted again`() {
+        invoke(contractCall("initializePhoneLib"))
+        invoke(contractCall("PhoneLib.stop"))
+        invoke(contractCall("PhoneLib.start"))
+
+        assertEquals(contractAuth, application.authStore.load())
+        assertTrue(application.sharedPreferences.contains(PhoneLib.Keys.PREFERENCES))
+        assertTrue(application.sharedPreferences.contains(PhoneLib.Keys.USER_AGENT))
     }
 
     @Test
