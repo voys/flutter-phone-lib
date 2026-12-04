@@ -74,7 +74,7 @@ public class AudioManager {
     }
     
     private func isRouteAvailable(_ route: AudioRoute) -> Bool {
-        return linphoneAudio.hasAudioRouteAvailable(.phone)
+        return linphoneAudio.hasAudioRouteAvailable(route)
     }
     
     private func findBluetoothName() -> String? {
@@ -114,8 +114,41 @@ public class AudioManager {
     }
     
     @objc func handleRouteChange(notification: Notification) {
+        log("Audio route changed (reason: \(routeChangeReason(notification))): \(audioSession.stateForLog)")
         setAppropriateDefaults()
         log("Detected audio route change from the OS: \(linphoneAudio.audioDevicesAsString)")
         pil.events.broadcast(event: .audioStateUpdated(state: pil.sessionState))
+    }
+
+    private func routeChangeReason(_ notification: Notification) -> String {
+        guard let rawValue = notification.userInfo?[AVAudioSessionRouteChangeReasonKey] as? UInt,
+              let reason = AVAudioSession.RouteChangeReason(rawValue: rawValue) else {
+            return "unknown"
+        }
+
+        switch reason {
+            case .newDeviceAvailable: return "newDeviceAvailable"
+            case .oldDeviceUnavailable: return "oldDeviceUnavailable"
+            case .categoryChange: return "categoryChange"
+            case .override: return "override"
+            case .wakeFromSleep: return "wakeFromSleep"
+            case .noSuitableRouteForCategory: return "noSuitableRouteForCategory"
+            case .routeConfigurationChange: return "routeConfigurationChange"
+            case .unknown: return "unknown"
+            @unknown default: return "unknown (\(rawValue))"
+        }
+    }
+}
+
+internal extension AVAudioSession {
+    /// The session settings that decide the hardware sample rate, logged to diagnose audio
+    /// that is played back at the wrong rate (e.g. robotic audio).
+    var stateForLog: String {
+        let outputs = currentRoute.outputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")
+        let inputs = currentRoute.inputs.map { "\($0.portName) (\($0.portType.rawValue))" }.joined(separator: ", ")
+
+        return "category: \(category.rawValue), mode: \(mode.rawValue), "
+            + "sampleRate: \(sampleRate), preferredSampleRate: \(preferredSampleRate), "
+            + "ioBufferDuration: \(ioBufferDuration), outputs: [\(outputs)], inputs: [\(inputs)]"
     }
 }
