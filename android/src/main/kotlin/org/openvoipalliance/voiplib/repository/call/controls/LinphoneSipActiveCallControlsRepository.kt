@@ -65,7 +65,14 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
             .create()
             .toJson(buildCallInfo(call.linphoneCall))
 
-    internal fun routeAudioTo(types: List<AudioDevice.Type>, call: org.linphone.core.Call? = null) {
+    /**
+     * @param preferredDeviceName When several devices match, the one with this name is used.
+     */
+    internal fun routeAudioTo(
+        types: List<AudioDevice.Type>,
+        call: org.linphone.core.Call? = null,
+        preferredDeviceName: String? = null,
+    ) {
         if (core.callsNb == 0) {
             log("No call found, aborting [${types.displayName}] audio route change")
             return
@@ -75,13 +82,14 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
 
         logAudioDevices()
 
-        findAudioDeviceForRoute(types, Capabilities.CapabilityPlay)?.let {
+        findAudioDeviceForRoute(types, Capabilities.CapabilityPlay, preferredDeviceName)?.let {
             currentCall.outputAudioDevice = it
         }
 
         findAudioDeviceForRoute(
             if (types.shouldUseSpecificAudioInput) types else listOf(AudioDevice.Type.Microphone),
             Capabilities.CapabilityRecord,
+            preferredDeviceName,
         )?.let {
             currentCall.inputAudioDevice = it
         }
@@ -90,17 +98,22 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
     private fun findAudioDeviceForRoute(
         types: List<AudioDevice.Type>,
         capability: Capabilities,
+        preferredDeviceName: String?,
     ): AudioDevice? {
-        for (audioDevice in core.audioDevices) {
-            if (types.contains(audioDevice.type) && audioDevice.hasCapability(capability)) {
-                log("Routing to [${audioDevice.deviceName}] for [${capability.displayName}]")
-                return audioDevice
-            }
+        val matching = core.audioDevices.filter {
+            types.contains(it.type) && it.hasCapability(capability)
         }
 
-        log("Couldn't find [${types.displayName}] ${capability.displayName} audio device")
+        val audioDevice = matching.firstOrNull { it.deviceName == preferredDeviceName }
+            ?: matching.firstOrNull()
 
-        return null
+        if (audioDevice == null) {
+            log("Couldn't find [${types.displayName}] ${capability.displayName} audio device")
+        } else {
+            log("Routing to [${audioDevice.deviceName}] for [${capability.displayName}]")
+        }
+
+        return audioDevice
     }
 
     private fun logAudioDevices() = core.audioDevices.forEach {

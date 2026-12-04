@@ -121,6 +121,21 @@ class LinphoneSipActiveCallControlsRepositoryTest {
     }
 
     @Test
+    fun `the preferred device is used when several match`() {
+        val car = audioDevice(AudioDevice.Type.Bluetooth, Capabilities.CapabilityAll)
+        val earbuds = audioDevice(AudioDevice.Type.Bluetooth, Capabilities.CapabilityAll)
+        every { car.deviceName } returns "Car"
+        every { earbuds.deviceName } returns "Earbuds"
+        every { core.audioDevices } returns arrayOf(car, earbuds)
+
+        repository.routeAudioTo(listOf(AudioDevice.Type.Bluetooth), preferredDeviceName = "Earbuds")
+        verify { linphoneCall.outputAudioDevice = earbuds }
+
+        repository.routeAudioTo(listOf(AudioDevice.Type.Bluetooth), preferredDeviceName = "Unknown")
+        verify { linphoneCall.outputAudioDevice = car }
+    }
+
+    @Test
     fun `audio is not routed without calls`() {
         every { core.callsNb } returns 0
 

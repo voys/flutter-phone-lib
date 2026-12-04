@@ -1,6 +1,7 @@
 package org.openvoipalliance.androidphoneintegration.telecom
 
 import android.annotation.SuppressLint
+import android.os.Build
 import android.telecom.CallAudioState
 import android.telecom.DisconnectCause
 import org.linphone.core.Reason
@@ -123,7 +124,10 @@ class Connection internal constructor(
             when (callAudioState?.route) {
                 CallAudioState.ROUTE_EARPIECE -> phoneLib.actions(it).routeAudioToEarpiece(it)
                 CallAudioState.ROUTE_SPEAKER -> phoneLib.actions(it).routeAudioToSpeaker(it)
-                CallAudioState.ROUTE_BLUETOOTH -> phoneLib.actions(it).routeAudioToBluetooth(it)
+                CallAudioState.ROUTE_BLUETOOTH -> phoneLib.actions(it).routeAudioToBluetooth(
+                    it,
+                    callAudioState.activeBluetoothDeviceName,
+                )
                 CallAudioState.ROUTE_WIRED_HEADSET -> phoneLib.actions(it).routeAudioToHeadset(it)
                 else -> phoneLib.actions(it).routeAudioToEarpiece(it)
             }
@@ -156,6 +160,22 @@ class Connection internal constructor(
 
     private fun log(message: String) = logWithContext(message, "TELECOM-CONNECTION")
 }
+
+/**
+ * The bluetooth device Telecom is using, so linphone can use the same one when several are
+ * connected. Reading its name needs BLUETOOTH_CONNECT, without which there's no preference.
+ */
+@get:SuppressLint("MissingPermission")
+private val CallAudioState.activeBluetoothDeviceName: String?
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        try {
+            activeBluetoothDevice?.name
+        } catch (e: SecurityException) {
+            null
+        }
+    } else {
+        null
+    }
 
 private val Int.asRouteString
     get() = when(this) {

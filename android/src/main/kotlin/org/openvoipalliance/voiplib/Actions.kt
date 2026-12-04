@@ -62,10 +62,14 @@ class Actions(private val call: Call) {
             call.linphoneCall,
         )
 
-    fun routeAudioToBluetooth(call: Call) =
+    /**
+     * @param deviceName The bluetooth device to use when several are connected.
+     */
+    fun routeAudioToBluetooth(call: Call, deviceName: String? = null) =
         sipCallControlsRepository.routeAudioTo(
             arrayListOf(AudioDevice.Type.Bluetooth),
             call.linphoneCall,
+            deviceName,
         )
 
     fun routeAudioToHeadset(call: Call) =
