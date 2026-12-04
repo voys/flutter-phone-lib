@@ -120,7 +120,7 @@ class IncomingCallRinger(
                 setType(RingtoneManager.TYPE_RINGTONE)
             }.let {
                 it.cursor
-                setDataSource(context, it.getRingtoneUri(1))
+                setDataSource(context, it.getRingtoneUri(0))
             }
             return this
         } catch (e: Exception) {
