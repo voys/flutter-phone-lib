@@ -64,11 +64,6 @@ internal class FcmService : FirebaseMessagingService() {
         whenNetworkReachable(remoteMessage, middleware) {
             log("Continuing to register")
 
-            remoteMessage.data[pil.app.pushMessageCallIdKey]?.let { callId ->
-                log("Processing push notification using call id key ${pil.app.pushMessageCallIdKey}: $callId")
-                pil.phoneLibHelper.processPushNotification(callId)
-            }
-
             pil.phoneLibHelper.register { success ->
                 log("Registration has been completed, successful: $success")
 
@@ -76,6 +71,13 @@ internal class FcmService : FirebaseMessagingService() {
                     true -> middleware.respond(remoteMessage, true)
                     false -> middleware.respond(remoteMessage, false, UNABLE_TO_REGISTER)
                 }
+            }
+
+            // After registering, which processes a placeholder push, so linphone is left with
+            // this call's id to match the INVITE against.
+            remoteMessage.data[pil.app.pushMessageCallIdKey]?.let { callId ->
+                log("Processing push notification using call id key ${pil.app.pushMessageCallIdKey}: $callId")
+                pil.phoneLibHelper.processPushNotification(callId)
             }
         }
     }

@@ -6,6 +6,7 @@ import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.After
 import org.junit.Before
 import org.junit.Test
@@ -56,7 +57,10 @@ class FcmServiceTest {
     fun `a call push registers and reports availability`() {
         service.onMessageReceived(message)
 
-        verify { helper.processPushNotification("call-id") }
+        verifyOrder {
+            helper.register(any())
+            helper.processPushNotification("call-id")
+        }
 
         registered.captured(true)
         verify { middleware.respond(message, true) }
