@@ -6,6 +6,7 @@ import android.media.AudioFocusRequest
 import android.media.MediaPlayer
 import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Vibrator
 import android.os.Looper
 import android.provider.Settings
 import io.mockk.every
@@ -40,6 +41,7 @@ class IncomingCallRingerTest {
     private val ringer = IncomingCallRinger(application, pil, audioManager)
     private val players = mutableListOf<ShadowMediaPlayer>()
     private val mediaPlayers = mutableListOf<MediaPlayer>()
+    private val vibrator get() = shadowOf(application.getSystemService(Vibrator::class.java))
     private val appRingtone = Uri.parse("android.resource://${application.packageName}/raw/ringtone")
 
     @Before
@@ -98,6 +100,41 @@ class IncomingCallRingerTest {
 
         assertTrue(players.isEmpty())
         verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+    }
+
+    @Test
+    fun `on vibrate the phone vibrates without ringing until stopped`() {
+        every { audioManager.ringerMode } returns AndroidAudioManager.RINGER_MODE_VIBRATE
+
+        ringer.start()
+
+        assertTrue(players.isEmpty())
+        assertTrue(vibrator.isVibrating)
+
+        ringer.stop()
+        assertTrue(!vibrator.isVibrating)
+    }
+
+    @Test
+    fun `ringing also vibrates only when the user has vibrate when ringing on`() {
+        ringer.start()
+        assertTrue(!vibrator.isVibrating)
+        ringer.stop()
+
+        Settings.System.putInt(application.contentResolver, Settings.System.VIBRATE_WHEN_RINGING, 1)
+        ringer.start()
+        assertTrue(vibrator.isVibrating)
+        assertEquals(2, players.size)
+    }
+
+    @Test
+    fun `nothing vibrates on silent`() {
+        every { audioManager.ringerMode } returns AndroidAudioManager.RINGER_MODE_SILENT
+        Settings.System.putInt(application.contentResolver, Settings.System.VIBRATE_WHEN_RINGING, 1)
+
+        ringer.start()
+
+        assertTrue(!vibrator.isVibrating)
     }
 
     @Test
