@@ -23,19 +23,17 @@ internal class VoipLibEventTranslator(
 ) : CallListener {
 
     /**
-     * Calls declined because we were already in one; the user is still told about them as
+     * Calls declined because we couldn't take them; the user is still told about them as
      * missed calls.
      */
     private val declinedWhileInCall = mutableSetOf<String>()
 
-    @SuppressLint("MissingPermission")
     override fun incomingCallReceived(call: Call) {
         log("incomingCallReceived: ${call.identifier}")
 
         if (calls.isInCall) {
             log("Declining incoming call (${call.identifier}) as we are in a call already")
-            declinedWhileInCall.add(call.identifier)
-            pil.voipLib.actions(call).decline(Reason.Busy)
+            declineAsBusy(call)
             return
         }
 
@@ -44,6 +42,15 @@ internal class VoipLibEventTranslator(
         calls.add(call)
 
         events.broadcast(IncomingCallReceived::class)
+    }
+
+    /**
+     * Decline an incoming call we can't take, which the user is then told about as a missed call.
+     */
+    @SuppressLint("MissingPermission")
+    internal fun declineAsBusy(call: Call) {
+        declinedWhileInCall.add(call.identifier)
+        pil.voipLib.actions(call).decline(Reason.Busy)
     }
 
     override fun outgoingCallCreated(call: Call) {

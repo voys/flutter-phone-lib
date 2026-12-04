@@ -31,6 +31,7 @@ import org.openvoipalliance.androidphoneintegration.events.EventsManager
 import org.openvoipalliance.androidphoneintegration.installKoin
 import org.openvoipalliance.androidphoneintegration.mockPil
 import org.openvoipalliance.androidphoneintegration.pilCall
+import org.openvoipalliance.androidphoneintegration.voipLibCall
 import org.openvoipalliance.voiplib.VoIPLib
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -131,5 +132,15 @@ class ConnectionServiceTest {
         }
         assertEquals(CallSetupFailedEvent.Reason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK, outgoing.captured.reason)
         assertEquals(CallSetupFailedEvent.Reason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK, incoming.captured.reason)
+    }
+
+    @Test
+    fun `an incoming call telecom refuses is declined`() {
+        val call = voipLibCall()
+        every { pil.calls.activeVoipLibCall } returns call
+
+        service.onCreateIncomingConnectionFailed(handle, request)
+
+        verify { pil.voipLibEventTranslator.declineAsBusy(call) }
     }
 }

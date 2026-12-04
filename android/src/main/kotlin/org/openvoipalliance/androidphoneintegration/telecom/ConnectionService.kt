@@ -65,7 +65,8 @@ internal class ConnectionService : AndroidConnectionService() {
         request: ConnectionRequest,
     ) {
         pil.events.broadcast(IncomingCallSetupFailed(REJECTED_BY_ANDROID_TELECOM_FRAMEWORK))
-        log("Unable to create incoming connection", LogLevel.ERROR)
+        log("Unable to create incoming connection, declining the call", LogLevel.ERROR)
+        pil.calls.activeVoipLibCall?.let { pil.voipLibEventTranslator.declineAsBusy(it) }
     }
 
     /**
