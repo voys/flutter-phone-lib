@@ -264,6 +264,8 @@ extension IOSCallKit: CXProviderDelegate {
 
         voipLib.setAudio(enabled: true)
 
+        // Activated again after an interruption, which would otherwise leave the old timer running too.
+        timer?.invalidate()
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true, block: { timer in
             if self.pil.calls.activeCall == nil {
                 timer.invalidate()
