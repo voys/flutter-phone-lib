@@ -459,13 +459,15 @@ fun UnavailableReason?.toNative() = when (this) {
     UnavailableReason.IN_CALL -> NativeMiddlewareUnavailableReason.IN_CALL
     UnavailableReason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK -> NativeMiddlewareUnavailableReason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK
     UnavailableReason.UNABLE_TO_REGISTER -> NativeMiddlewareUnavailableReason.UNABLE_TO_REGISTER
-    else -> null
+    UnavailableReason.NO_CONNECTIVITY -> NativeMiddlewareUnavailableReason.NO_CONNECTIVITY
+    null -> null
 }
 
 enum class NativeMiddlewareUnavailableReason {
     IN_CALL,
     REJECTED_BY_ANDROID_TELECOM_FRAMEWORK,
     UNABLE_TO_REGISTER,
+    NO_CONNECTIVITY,
 }
 
 data class NativeCall(
