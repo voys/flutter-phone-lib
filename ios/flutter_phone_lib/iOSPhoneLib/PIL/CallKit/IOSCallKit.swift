@@ -83,6 +83,19 @@ class IOSCallKit: NSObject {
         performSanityCheck()
     }
     
+    /// An INVITE can arrive without a push having reported it, e.g. once CallKit has given up on a late one.
+    func reportIncomingCallIfUnknown(call: Call) {
+        if hasActiveCalls { return }
+
+        pil.writeLog("Reporting an incoming call CallKit doesn't know about yet")
+
+        provider.reportNewIncomingCall(with: UUID(), update: createUpdate(call: call)) { error in
+            if let error = error {
+                self.pil.writeLog("ERROR: \(error.localizedDescription)")
+            }
+        }
+    }
+
     private func performSanityCheck() {
         DispatchQueue.main.asyncAfter(deadline: .now() + 3) {
             if self.hasActiveCalls {
@@ -149,6 +162,12 @@ class IOSCallKit: NSObject {
     }
     
     func updateCall(call: Call) {
+        if let uuid = findCallUuid() {
+            pil.iOSCallKit.provider.reportCall(with: uuid, updated: createUpdate(call: call))
+        }
+    }
+
+    private func createUpdate(call: Call) -> CXCallUpdate {
         let update = CXCallUpdate()
         update.hasVideo = false
         update.localizedCallerName = call.prettyRemotePartyHeading
@@ -160,10 +179,7 @@ class IOSCallKit: NSObject {
         update.supportsUngrouping = false
         update.supportsHolding = true
         update.supportsDTMF = true
-        
-        if let uuid = findCallUuid() {
-            pil.iOSCallKit.provider.reportCall(with: uuid, updated: update)
-        }
+        return update
     }
     
     public func findCallUuid() -> UUID? {

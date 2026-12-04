@@ -46,8 +46,12 @@ class PlatformIntegrator: PILEventDelegate {
             case .callConnected:
                 callKitUpdateCurrentCall()
                 pil.app.requestCallUi()
-            case.attendedTransferConnected,
-                .incomingCallReceived,
+            case .incomingCallReceived:
+                if let call = pil.calls.activeCall {
+                    pil.iOSCallKit.reportIncomingCallIfUnknown(call: call)
+                }
+                callKitUpdateCurrentCall()
+            case .attendedTransferConnected,
                 .callStateUpdated:
                 callKitUpdateCurrentCall()
             default:
