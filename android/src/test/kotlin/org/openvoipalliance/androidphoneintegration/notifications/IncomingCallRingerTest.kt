@@ -128,13 +128,28 @@ class IncomingCallRingerTest {
     }
 
     @Test
-    fun `an unusable ringtone plays nothing`() {
+    fun `an unusable ringtone plays nothing and doesn't stop later calls ringing`() {
         ShadowMediaPlayer.addException(dataSource(Settings.System.DEFAULT_RINGTONE_URI), IOException())
 
         ringer.start()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(State.IDLE, players.single().state)
+        assertEquals(State.END, players.single().state)
+        verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+
+        ringer.stop()
+        ringer.start()
+        assertEquals(2, players.size)
+    }
+
+    @Test
+    fun `stopping before the ringtone is prepared still releases it`() {
+        ringer.start()
+
+        ringer.stop()
+
+        assertEquals(State.END, players.single().state)
+        verify { audioManager.abandonAudioFocusRequest(any()) }
     }
 
     // Robolectric doesn't record MediaPlayer.setPreferredDevice, so the log is all there is to see.

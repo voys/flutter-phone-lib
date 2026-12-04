@@ -42,13 +42,20 @@ class IncomingCallRinger(
             return
         }
 
-        player = MediaPlayer()
+        log("Starting ringer: $ringtone")
+
+        val player = MediaPlayer()
+
+        if (player.findRingtone() == null) {
+            player.release()
+            return
+        }
+
+        this.player = player
 
         requestAudioFocus()
 
-        log("Starting ringer: $ringtone")
-
-        player?.findRingtone()?.apply {
+        player.apply {
             applyPreferredOutputDevice()
             setOnPreparedListener(this@IncomingCallRinger)
             setAudioAttributes(ringAttributes)
@@ -130,17 +137,20 @@ class IncomingCallRinger(
      * Stop playing the phone's ringtone.
      */
     fun stop() {
-        try {
-            player?.apply {
-                log("Stopping ringer")
+        player?.apply {
+            log("Stopping ringer")
+
+            // Throws when it hasn't been prepared yet, which releasing still takes care of.
+            try {
                 stop()
-                release()
+            } catch (e: IllegalStateException) {
+                log("Unable to stop ringer: " + e.message, ERROR)
             }
-            player = null
-            manager.abandonAudioFocusRequest(audioFocusRequest)
-        } catch (e: Exception) {
-            log("Unable to stop ringer: " + e.message, ERROR)
+
+            release()
         }
+        player = null
+        manager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
     private val isStarted
