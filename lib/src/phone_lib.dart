@@ -95,9 +95,12 @@ class PhoneLib {
   ///
   /// You don't need to call [stop] before closing, it's handled here.
   Future<void> close() async {
-    await stop();
-    channel.setMethodCallHandler(null);
-    _instance = null;
+    try {
+      await stop();
+    } finally {
+      channel.setMethodCallHandler(null);
+      _instance = null;
+    }
   }
 
   Future<void> updatePreferences(Preferences preferences) => channel
