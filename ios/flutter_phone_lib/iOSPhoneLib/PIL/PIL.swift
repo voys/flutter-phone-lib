@@ -154,16 +154,6 @@ public class PIL {
         app.logDelegate?.onLogReceived(message: "PhoneIntegrationLib: \(message)", level: level)
     }
     
-    /// Check whether the PIL has been initialized and the authentication details are set.
-    private var isPreparedToStart: Bool {
-        auth != nil && voipLib.isInitialized
-    }
-    
-    /// Currently this just defers to ``isPreparedToStart`` as they have the same conditions but this may change in the future.
-    internal var isStarted: Bool {
-        isPreparedToStart
-    }
-    
     public func performEchoCancellationCalibration() {
         log("Beginning echo cancellation calibration")
         voipLib.startEchoCancellerCalibration()
