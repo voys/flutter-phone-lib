@@ -88,6 +88,13 @@ final class VoIPLibTests: XCTestCase {
         XCTAssertEqual(completed, 2)
     }
 
+    func testThereIsAlwaysARingback() {
+        let path = LinphoneManager().ringbackPath
+
+        XCTAssertTrue(path.hasSuffix("ringback.wav"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+    }
+
     func testWithoutACoreNothingCrashes() {
         let voipLib = VoIPLib()
 

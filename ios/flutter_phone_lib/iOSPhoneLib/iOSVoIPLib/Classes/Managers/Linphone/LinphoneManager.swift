@@ -429,7 +429,10 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
         linphoneCore?.refreshRegisters()
     }
     
-    private var ringbackPath: String {
-        Bundle.main.path(forResource: "ringback", ofType: "wav") ?? ""
+    /// The app's own ringback if it has one, otherwise the one this package ships.
+    var ringbackPath: String {
+        Bundle.main.path(forResource: "ringback", ofType: "wav")
+            ?? Bundle.module.path(forResource: "ringback", ofType: "wav")
+            ?? ""
     }
 }
