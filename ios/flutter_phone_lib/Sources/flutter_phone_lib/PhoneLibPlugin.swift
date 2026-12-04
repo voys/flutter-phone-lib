@@ -91,10 +91,12 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                         case "performEchoCancellationCalibration": withSuccess(result) {
                             pil.performEchoCancellationCalibration()
                         }
-                        case "playToneLocally": withSuccess(result) {
-                            let digit = (call.arguments as! String).first!
-                            pil.playToneLocally(digit: digit)
-                        }
+                        case "playToneLocally":
+                            guard let digit = (call.arguments as? String)?.first else {
+                                result(FlutterError(code: "invalidArgument", message: "A single digit is required", details: nil))
+                                return
+                            }
+                            withSuccess(result) { pil.playToneLocally(digit: digit) }
                         default: result(FlutterMethodNotImplemented)
                     }
                     case "Calls": switch method {
@@ -253,7 +255,7 @@ extension UIApplicationDelegate {
         do {
             PhoneLibPlugin.pil = try startIOSPIL(
                 applicationSetup: ApplicationSetup(
-                    middleware: NativeMiddlewareBridger(nativeMiddleware: PhoneLibPlugin.nativeMiddleware!),
+                    middleware: PhoneLibPlugin.nativeMiddleware.map { NativeMiddlewareBridger(nativeMiddleware: $0) },
                     requestCallUi: {
                         if let nav = self.window??.rootViewController as? UITabBarController {
                             nav.performSegue(withIdentifier: "LaunchCallSegue", sender: nav)

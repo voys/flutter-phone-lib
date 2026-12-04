@@ -13,7 +13,7 @@ public class PIL {
     let app: ApplicationSetup
 
     private let callFactory = di.resolve(PILCallFactory.self)!
-    private lazy var pushKit: PushKitDelegate = { PushKitDelegate(middleware: app.middleware!) }()
+    private lazy var pushKit: PushKitDelegate? = { app.middleware.map { PushKitDelegate(middleware: $0) } }()
     private lazy var voipLibHelper = { di.resolve(VoIPLibHelper.self)! }()
     internal lazy var platformIntegrator = { di.resolve(PlatformIntegrator.self)! }()
     internal lazy var voipLibEventTranslator = { di.resolve(VoipLibEventTranslator.self)! }()
@@ -104,7 +104,11 @@ public class PIL {
             return
         }
         
-        pushKit.registerForVoipPushes()
+        if let pushKit = pushKit {
+            pushKit.registerForVoipPushes()
+        } else {
+            log("Not registering for VoIP pushes as there is no middleware")
+        }
         iOSCallKit.initialize()
 
         voipLibHelper.register { success in

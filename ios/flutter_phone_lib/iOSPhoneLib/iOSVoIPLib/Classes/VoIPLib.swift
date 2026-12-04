@@ -114,7 +114,7 @@ class VoIPLib {
     
     func startEchoCancellerCalibration() {
         do {
-            try linphone.linphoneCore.startEchoCancellerCalibration()
+            try linphone.linphoneCore?.startEchoCancellerCalibration()
         } catch {}
     }
 }

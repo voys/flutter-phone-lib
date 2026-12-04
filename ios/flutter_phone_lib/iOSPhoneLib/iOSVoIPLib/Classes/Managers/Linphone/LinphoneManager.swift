@@ -23,7 +23,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     internal lazy var linphoneAudio = { LinphoneAudio(manager: self) }()
     
     var isMicrophoneMuted: Bool {
-        return !linphoneCore.micEnabled
+        return !(linphoneCore?.micEnabled ?? true)
     }
     
     /**
@@ -134,7 +134,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     
     func register(callback: @escaping RegistrationCallback) {
         do {
-            guard let auth = pil.auth else {
+            guard let auth = pil.auth, isInitialized else {
                 throw InitializationError.noConfigurationProvided
             }
             
@@ -202,8 +202,8 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     }
     
     func unregister() {
-        linphoneCore.clearAccounts()
-        linphoneCore.clearAllAuthInfo()
+        linphoneCore?.clearAccounts()
+        linphoneCore?.clearAllAuthInfo()
         log("Unregister complete")
     }
 
@@ -260,21 +260,26 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     func terminateAllCalls() {
         do {
-           try linphoneCore.terminateAllCalls()
+           try linphoneCore?.terminateAllCalls()
         } catch {
             
         }
     }
     
     func call(to number: String) -> VoIPLibCall? {
-        let url = "\(number)@\(pil.auth!.domain)"
+        guard let core = linphoneCore, let auth = pil.auth else {
+            log("Unable to start call, Linphone is not initialized or there is no auth", level: .error)
+            return nil
+        }
+
+        let url = "\(number)@\(auth.domain)"
         
-        guard let address = linphoneCore.interpretUrl(url: url, applyInternationalPrefix: false) else {
+        guard let address = core.interpretUrl(url: url, applyInternationalPrefix: false) else {
             log("Unable to start call, failed to interpret URL: \(url)", level: .error)
             return nil
         }
         
-        guard let call = linphoneCore.inviteAddress(addr: address) else {
+        guard let call = core.inviteAddress(addr: address) else {
             log("Unable to start call, linphone did not create a call object", level: .error)
             return nil
         }
@@ -334,7 +339,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     
     func setMicrophone(muted: Bool) {
-        linphoneCore.micEnabled = !muted
+        linphoneCore?.micEnabled = !muted
     }
     
     func configureAudioSession() {
@@ -349,7 +354,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     func setAudio(enabled:Bool) {
         log("Linphone set audio: \(enabled)")
-        linphoneCore.activateAudioSession(activated: enabled)
+        linphoneCore?.activateAudioSession(activated: enabled)
     }
     
     func setHold(call: VoIPLibCall, onHold hold:Bool) -> Bool {
@@ -416,7 +421,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     }
     
     internal func refreshRegistration() {
-        linphoneCore.refreshRegisters()
+        linphoneCore?.refreshRegisters()
     }
     
     private var ringbackPath: String {
