@@ -91,6 +91,12 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
 
     private fun applyPreStartConfiguration(core:Core) = core.apply {
         addListener(this@LinphoneCoreInstanceManager)
+        // Only listen over TLS, on a random port, as the server is only reached over TLS.
+        setTransports(transports.apply {
+            udpPort = 0
+            tcpPort = 0
+            tlsPort = -1
+        })
         pauseCallsWhenAudioFocusLost = false
         disableAudioFocusRequests = true
         automaticNetworkStateMonitoring = true

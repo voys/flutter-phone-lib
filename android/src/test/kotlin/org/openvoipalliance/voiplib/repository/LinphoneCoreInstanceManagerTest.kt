@@ -21,6 +21,7 @@ import org.linphone.core.LoggingService
 import org.linphone.core.MediaEncryption
 import org.linphone.core.NatPolicy
 import org.linphone.core.PayloadType
+import org.linphone.core.Transports
 import org.openvoipalliance.androidphoneintegration.application
 import org.openvoipalliance.androidphoneintegration.mockLinphoneFactory
 import org.openvoipalliance.androidphoneintegration.restoreLinphoneFactory
@@ -79,7 +80,18 @@ class LinphoneCoreInstanceManagerTest {
 
     @Test
     fun `initializing configures the core before starting it`() {
+        val transports = mockk<Transports>(relaxed = true)
+        every { core.transports } returns transports
+
         manager.initializeLinphone(config)
+
+        verifyOrder {
+            transports.udpPort = 0
+            transports.tcpPort = 0
+            transports.tlsPort = -1
+            core.setTransports(transports)
+            core.start()
+        }
 
         verifyOrder {
             core.addListener(manager)
