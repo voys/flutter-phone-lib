@@ -198,10 +198,7 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
                             val arguments = call.arguments<Map<String, Any>>()!!
                             val dtmf = arguments["dtmf"] as String
                             val playToneLocally = arguments["playToneLocally"] as Boolean
-                            pil.actions.sendDtmf(
-                                dtmf.toCharArray().first(),
-                                playToneLocally = playToneLocally
-                            )
+                            pil.actions.sendDtmf(dtmf, playToneLocally = playToneLocally)
                         }
                         "beginAttendedTransfer" -> result.withSuccess {
                             pil.actions.beginAttendedTransfer(call.arguments()!!)

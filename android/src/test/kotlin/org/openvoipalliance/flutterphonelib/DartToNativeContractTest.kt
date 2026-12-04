@@ -233,7 +233,7 @@ class DartToNativeContractTest {
             actions.hold()
             actions.unhold()
             actions.toggleHold()
-            actions.sendDtmf('7', playToneLocally = false)
+            actions.sendDtmf("7", playToneLocally = false)
             actions.beginAttendedTransfer("+31507654321")
             actions.completeAttendedTransfer()
             actions.answer()
@@ -242,12 +242,11 @@ class DartToNativeContractTest {
         }
     }
 
-    // Dart accepts a string, but only its first character is sent.
     @Test
-    fun `sendDtmf sends only the first character`() {
+    fun `sendDtmf sends every character`() {
         invoke("CallActions.sendDtmf", mapOf("dtmf" to "123", "playToneLocally" to true))
 
-        verify { actions.sendDtmf('1', playToneLocally = true) }
+        verify { actions.sendDtmf("123", playToneLocally = true) }
     }
 
     @Test
