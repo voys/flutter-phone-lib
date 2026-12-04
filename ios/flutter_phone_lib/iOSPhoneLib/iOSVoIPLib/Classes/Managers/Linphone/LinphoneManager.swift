@@ -160,6 +160,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
             try linphoneCore.addAccount(account: account)
             try linphoneCore.addAuthInfo(info: createAuthInfo(auth: auth))
             linphoneCore.defaultAccount = account
+            lastRegisteredCredentials = auth
         } catch (let error) {
             log("Linphone registration failed: \(error)")
             callback(.failed)
