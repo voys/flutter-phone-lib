@@ -50,6 +50,9 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     private val eventListener = ProxyEventListener()
 
+    /** The channel this engine created, which may since have been replaced by another engine's. */
+    private var ownChannel: MethodChannel? = null
+
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         // Store the messenger - we'll create the channel when attached to an Activity.
         // This prevents background isolates (like firebase_messaging) from setting the
@@ -59,8 +62,17 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        channel?.setMethodCallHandler(null)
-        channel = null
+        if (isPILInitialized) {
+            pil.events.stopListening(eventListener)
+        }
+
+        ownChannel?.setMethodCallHandler(null)
+
+        if (channel === ownChannel) {
+            channel = null
+        }
+
+        ownChannel = null
         pendingBinaryMessenger = null
     }
 
@@ -68,11 +80,13 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
         // We're in the main app (has Activity), so create/update the channel.
         // This ensures the main app's channel takes precedence over any background isolate.
         pendingBinaryMessenger?.let { messenger ->
-            channel = MethodChannel(
+            ownChannel = MethodChannel(
                 messenger,
                 "org.openvoipalliance.flutterphonelib/foreground"
-            )
-            channel?.setMethodCallHandler(this)
+            ).also {
+                it.setMethodCallHandler(this)
+                channel = it
+            }
         }
     }
 

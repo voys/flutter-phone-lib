@@ -6,11 +6,13 @@ import com.google.gson.Gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -302,6 +304,34 @@ class DartToNativeContractTest {
 
         background.onAttachedToActivity(mockk(relaxed = true))
         assertTrue(PhoneLib.channel != null)
+    }
+
+    @Test
+    fun `an older engine detaching leaves the newer engine's channel in place`() {
+        val newer = PhoneLib()
+        newer.onAttachedToEngine(mockk<FlutterPlugin.FlutterPluginBinding> {
+            every { binaryMessenger } returns RecordingMessenger()
+            every { applicationContext } returns application
+        })
+        newer.onAttachedToActivity(mockk(relaxed = true))
+        val newerChannel = PhoneLib.channel
+
+        plugin.onDetachedFromEngine(mockk(relaxed = true))
+
+        assertSame(newerChannel, PhoneLib.channel)
+        newer.onDetachedFromEngine(mockk(relaxed = true))
+        assertNull(PhoneLib.channel)
+    }
+
+    @Test
+    fun `a detached engine stops receiving events`() {
+        invoke("EventsManager.listen", null)
+        val listener = slot<PILEventListener>()
+        verify { events.listen(capture(listener)) }
+
+        plugin.onDetachedFromEngine(mockk(relaxed = true))
+
+        verify { events.stopListening(listener.captured) }
     }
 
     private fun contractCall(method: String) =
