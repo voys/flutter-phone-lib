@@ -43,7 +43,6 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
         }
         
         pil.writeLog("Setting up the outgoing call")
-        pil.voipLib.actions(call: call).setAudio(enabled: true)
         pil.events.broadcast(event: .outgoingCallStarted(state: pil.sessionState))
     }
 
@@ -58,13 +57,6 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
         if pil.calls.isInTransfer {
             pil.events.broadcast(event: .attendedTransferConnected(state: pil.sessionState))
             return
-        }
-        
-        // Audio is enabled in outgoingCallCreated for outgoing calls because we want
-        // to start the audio session earlier than incoming calls that are still
-        // ringing.
-        if call.isIncoming {
-            pil.voipLib.actions(call: call).setAudio(enabled: true)
         }
         
         pil.events.broadcast(event: .callConnected(state: pil.sessionState))

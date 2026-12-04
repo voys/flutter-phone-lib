@@ -189,6 +189,7 @@ extension IOSCallKit: CXProviderDelegate {
 
     public func provider(_ provider: CXProvider, perform action: CXAnswerCallAction) {
         callExists(action) { call in
+            voipLib.configureAudioSession()
             voipLib.actions(call: call).accept()
             action.fulfill()
         }
@@ -203,6 +204,8 @@ extension IOSCallKit: CXProviderDelegate {
 
     public func provider(_ provider: CXProvider, perform action: CXStartCallAction) {
         if let number = action.handle.value as? String {
+            voipLib.configureAudioSession()
+
             if !self.voipLib.call(to: number) {
                 self.pil.events.broadcast(event: .outgoingCallSetupFailed(reason: .unknown))
             }
@@ -229,11 +232,11 @@ extension IOSCallKit: CXProviderDelegate {
         }
     }
 
-    public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {        
-        callExists { call in
-            voipLib.actions(call: call).setAudio(enabled: true)
-        }
-        
+    public func provider(_ provider: CXProvider, didActivate audioSession: AVAudioSession) {
+        pil.writeLog("CallKit activated the audio session: \(audioSession.stateForLog)")
+
+        voipLib.setAudio(enabled: true)
+
         timer = Timer.scheduledTimer(withTimeInterval: 0.5, repeats: true, block: { timer in
             if self.pil.calls.activeCall == nil {
                 timer.invalidate()
@@ -244,9 +247,11 @@ extension IOSCallKit: CXProviderDelegate {
     }
 
     public func provider(_ provider: CXProvider, didDeactivate audioSession: AVAudioSession) {
-        callExists { call in
-            voipLib.actions(call: call).setAudio(enabled: false)
-        }
+        pil.writeLog("CallKit deactivated the audio session")
+
+        // Not tied to a call: the call has usually been removed by the time CallKit deactivates the
+        // session, and Linphone must still be told, or it treats the session as active on the next call.
+        voipLib.setAudio(enabled: false)
     }
 }
 

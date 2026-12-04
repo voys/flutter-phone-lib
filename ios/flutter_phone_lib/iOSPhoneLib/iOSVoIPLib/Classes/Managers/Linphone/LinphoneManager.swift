@@ -326,6 +326,16 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
         linphoneCore.micEnabled = !muted
     }
     
+    func configureAudioSession() {
+        guard let core = linphoneCore else {
+            log("Unable to configure the audio session, Linphone is not initialized")
+            return
+        }
+
+        log("Linphone configure audio session")
+        core.configureAudioSession()
+    }
+
     func setAudio(enabled:Bool) {
         log("Linphone set audio: \(enabled)")
         linphoneCore.activateAudioSession(activated: enabled)
