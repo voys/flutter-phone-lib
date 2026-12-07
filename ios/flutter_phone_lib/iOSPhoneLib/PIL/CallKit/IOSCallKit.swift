@@ -22,7 +22,10 @@ class IOSCallKit: NSObject {
     /// The observer also lists other apps' calls, such as cellular ones, which aren't ours to find or end.
     private var ownCallUuids = Set<UUID>()
     private var ownCalls: [CXCall] { controller.callObserver.calls.filter { ownCallUuids.contains($0.uuid) } }
-        
+
+    /// When the user declined a push-reported call whose INVITE hadn't arrived yet.
+    private var declinedPushCallAt: Date?
+
     init(pil: PIL, voipLib: VoIPLib) {
         self.pil = pil
         self.voipLib = voipLib
@@ -68,7 +71,8 @@ class IOSCallKit: NSObject {
 
     func reportIncomingCall(phoneNumber: String, callerName: String) {
         self.pil.writeLog("Reporting incoming call!")
-        
+        declinedPushCallAt = nil
+
         let update = CXCallUpdate()
 
         update.remoteHandle = CXHandle(
@@ -90,6 +94,14 @@ class IOSCallKit: NSObject {
         pil.writeLog("Reporting an incoming call CallKit doesn't know about yet")
 
         reportNewIncomingCall(update: createUpdate(call: call))
+    }
+
+    /// Whether this INVITE belongs to a push call the user already declined, so it mustn't ring again.
+    func takeDeclinedPushCall() -> Bool {
+        guard let declinedAt = declinedPushCallAt, !hasActiveCalls else { return false }
+
+        declinedPushCallAt = nil
+        return Date().timeIntervalSince(declinedAt) < 30
     }
 
     private func reportNewIncomingCall(update: CXCallUpdate) {
@@ -220,6 +232,16 @@ extension IOSCallKit: CXProviderDelegate {
     }
 
     public func provider(_ provider: CXProvider, perform action: CXEndCallAction) {
+        if pil.calls.list.callArray.isEmpty {
+            let call = controller.callObserver.calls.first { $0.uuid == action.callUUID }
+            if let call = call, !call.isOutgoing, !call.hasConnected {
+                pil.writeLog("Push call declined before its INVITE arrived")
+                declinedPushCallAt = Date()
+            }
+            action.fulfill()
+            return
+        }
+
         pil.calls.list.callArray.forEach { call in
             voipLib.actions(call: call).end()
             action.fulfill()

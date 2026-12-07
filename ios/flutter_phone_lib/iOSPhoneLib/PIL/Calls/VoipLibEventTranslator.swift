@@ -31,7 +31,13 @@ class VoipLibEventTranslator: VoIPLibCallDelegate {
             _ = pil.voipLib.actions(call: incomingCall).declineAsBusy()
             return
         }
-        
+
+        if pil.iOSCallKit.takeDeclinedPushCall() {
+            pil.writeLog("Declining incoming call: \(incomingCall.callId) as the user declined its push already")
+            _ = pil.voipLib.actions(call: incomingCall).decline()
+            return
+        }
+
         pil.writeLog("Setting up the incoming call")
         
         pil.calls.add(voipLibCall: incomingCall)
