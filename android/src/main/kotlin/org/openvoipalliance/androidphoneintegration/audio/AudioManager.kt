@@ -10,7 +10,6 @@ import android.os.Handler
 import android.os.Looper
 import android.telecom.CallAudioState.*
 import androidx.core.content.ContextCompat
-import org.openvoipalliance.androidphoneintegration.call.Calls
 import org.openvoipalliance.androidphoneintegration.events.Event
 import org.openvoipalliance.androidphoneintegration.events.EventsManager
 import org.openvoipalliance.androidphoneintegration.log
@@ -24,7 +23,6 @@ class AudioManager internal constructor(
     private val androidCallFramework: AndroidCallFramework,
     private val events: EventsManager,
     private val audioManager: AudioManager,
-    private val calls: Calls,
 ) {
     var isMicrophoneMuted: Boolean
         get() = phoneLib.microphoneMuted
@@ -51,21 +49,6 @@ class AudioManager internal constructor(
         connection.setAudioRoute(pilRouteToNativeRoute(route))
 
         events.broadcast(Event.CallSessionEvent.AudioStateUpdated::class)
-
-        // The echo limiter is a brute-force method to prevent echo, it should only be used
-        // when it is really necessary, such as when the user is using the phone's speaker.
-        if (route == AudioRoute.SPEAKER) {
-            calls.forEach {
-                it.linphoneCall.isEchoLimiterEnabled = true
-                it.linphoneCall.isEchoCancellationEnabled = false
-            }
-        } else {
-            calls.forEach {
-                it.linphoneCall.isEchoLimiterEnabled = false
-                // Defer to the core, which disables software AEC on devices with a built-in one.
-                it.linphoneCall.isEchoCancellationEnabled = it.linphoneCall.core.isEchoCancellationEnabled
-            }
-        }
 
         if (route != AudioRoute.SPEAKER) return
 
