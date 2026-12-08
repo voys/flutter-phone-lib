@@ -1,5 +1,31 @@
 # Changelog
 
+## [1.0.18] - 2026-12-08
+
+- An incoming call that arrives while the user is already in a call is now declined as busy, and the user gets a missed call notification for it. Before, it was ignored, so the caller kept hearing it ring.
+- `sendDtmf` now sends every digit it is given. Before, Android only sent the first one, and on iOS digits typed quickly one after another could be dropped.
+- An attended transfer is now only reported as merged once it has connected. Before, it was reported as soon as it started, even when it then failed.
+- A call that ends after `stop` is still cleaned up. Before, its events were dropped, so the app and the system call UI could keep showing it.
+- `PhoneLib.close` now allows a new `initializePhoneLib` even when stopping the native side fails.
+- On Android, the phone now vibrates for an incoming call when it is on vibrate, or when "vibrate when ringing" is on, and no ringtone plays when the user has chosen "None". Before, it never vibrated. The library now requests the `VIBRATE` permission.
+- On Android, an incoming call that the Android Telecom framework refuses is now declined. Before, it was left ringing for the caller.
+- Fixed a bug on Android where an incoming call push could not be matched to its call.
+- On Android, an incoming call push that arrives without a network connection now waits for the network before registering, as it was meant to. Before, it registered right away and failed. When it gives up waiting, the middleware is now told `NO_CONNECTIVITY`; before, it got no reason.
+- On Android, an outgoing call that fails to start now sends `OutgoingCallSetupFailed` with the reason `UNKNOWN` and is ended in the system call UI.
+- On Android, Bluetooth audio now goes to the device Android chose when several are connected, and the echo settings for the speaker are now also applied when the system changes the audio route.
+- On Android, the audio route is now set again after a call is resumed from hold.
+- On Android, release builds that are minified with R8 no longer break events and the stored settings. The library now has its own keep rules.
+- On Android, `Contact.imageUri` is now `null` for a contact without a photo. Before, it was the URI `null`.
+- On Android, `stop` keeps the user agent, so the phone lib can still start natively after `stop` and `start`.
+- On Android, other apps can no longer send broadcasts to the library's notification button receiver or push service, and Linphone only listens on a random TLS port instead of also opening UDP and TCP ports.
+- Fixed a bug on Android where a second Flutter engine, such as one used for background messages, could take away the app's method channel when it was closed, so events no longer reached Dart.
+- On iOS, CallKit now only acts on the app's own calls. Before, a cellular call could be ended or treated as the app's call.
+- On iOS, declining a call from its push before the call itself arrives no longer makes it ring again. A call that arrives without its push being reported to CallKit is now reported.
+- On iOS, an outgoing call that fails to start is now ended in CallKit. Before, it stayed in the call UI.
+- On iOS, `start` and `updatePreferences` now store the preferences, so a call that launches the app uses the latest ones.
+- On iOS, the ringback tone shipped with the package is used when the app has none of its own.
+- Fixed crashes on iOS when events or audio route changes arrived off the main thread, when toggling hold without a call, when Linphone failed to start, and when no middleware was set. On Android, fixed crashes when playing a DTMF tone locally and when stopping the ringer.
+
 ## [1.0.17] - 2026-12-03
 
 - Linphone's audio is now only switched on and off when CallKit activates or deactivates the audio session, and it is always told when the session is deactivated. Before, the audio was switched on twice per call, and after a call Linphone still treated the session as active, so the next call started its audio at the wrong sample rate and restarted it.
