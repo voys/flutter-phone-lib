@@ -25,8 +25,9 @@ class EventsManager internal constructor(private val pil: PIL) {
     }
 
     internal fun broadcast(event: Event) = GlobalScope.launch(Dispatchers.Main) {
-        if (!pil.isStarted) {
-            log("Not broadcasting event as pil is not properly started")
+        // Not only once started: a call still ending after stop must still be cleaned up.
+        if (!pil.voipLib.isInitialized) {
+            log("Not broadcasting event as the VoIP library is not initialized")
             return@launch
         }
 

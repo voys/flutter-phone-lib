@@ -50,6 +50,9 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
 
     private val eventListener = ProxyEventListener()
 
+    /** The channel this engine created, which may since have been replaced by another engine's. */
+    private var ownChannel: MethodChannel? = null
+
     override fun onAttachedToEngine(flutterPluginBinding: FlutterPlugin.FlutterPluginBinding) {
         // Store the messenger - we'll create the channel when attached to an Activity.
         // This prevents background isolates (like firebase_messaging) from setting the
@@ -59,8 +62,17 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
     }
 
     override fun onDetachedFromEngine(binding: FlutterPlugin.FlutterPluginBinding) {
-        channel?.setMethodCallHandler(null)
-        channel = null
+        if (isPILInitialized) {
+            pil.events.stopListening(eventListener)
+        }
+
+        ownChannel?.setMethodCallHandler(null)
+
+        if (channel === ownChannel) {
+            channel = null
+        }
+
+        ownChannel = null
         pendingBinaryMessenger = null
     }
 
@@ -68,11 +80,13 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
         // We're in the main app (has Activity), so create/update the channel.
         // This ensures the main app's channel takes precedence over any background isolate.
         pendingBinaryMessenger?.let { messenger ->
-            channel = MethodChannel(
+            ownChannel = MethodChannel(
                 messenger,
                 "org.openvoipalliance.flutterphonelib/foreground"
-            )
-            channel?.setMethodCallHandler(this)
+            ).also {
+                it.setMethodCallHandler(this)
+                channel = it
+            }
         }
     }
 
@@ -127,7 +141,8 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
                         "unregister" -> pil.unregister { result.success(null) }
                         "stop" -> result.withSuccess {
                             context.authStore.clear()
-                            context.sharedPreferences.edit().clear().apply()
+                            // The user agent is kept, as start doesn't receive it again.
+                            context.sharedPreferences.edit().remove(Keys.PREFERENCES).apply()
                             pil.stop()
                         }
                         "updatePreferences" -> result.withSuccess {
@@ -184,10 +199,7 @@ class PhoneLib : FlutterPlugin, MethodCallHandler, ActivityAware {
                             val arguments = call.arguments<Map<String, Any>>()!!
                             val dtmf = arguments["dtmf"] as String
                             val playToneLocally = arguments["playToneLocally"] as Boolean
-                            pil.actions.sendDtmf(
-                                dtmf.toCharArray().first(),
-                                playToneLocally = playToneLocally
-                            )
+                            pil.actions.sendDtmf(dtmf, playToneLocally = playToneLocally)
                         }
                         "beginAttendedTransfer" -> result.withSuccess {
                             pil.actions.beginAttendedTransfer(call.arguments()!!)
@@ -459,13 +471,15 @@ fun UnavailableReason?.toNative() = when (this) {
     UnavailableReason.IN_CALL -> NativeMiddlewareUnavailableReason.IN_CALL
     UnavailableReason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK -> NativeMiddlewareUnavailableReason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK
     UnavailableReason.UNABLE_TO_REGISTER -> NativeMiddlewareUnavailableReason.UNABLE_TO_REGISTER
-    else -> null
+    UnavailableReason.NO_CONNECTIVITY -> NativeMiddlewareUnavailableReason.NO_CONNECTIVITY
+    null -> null
 }
 
 enum class NativeMiddlewareUnavailableReason {
     IN_CALL,
     REJECTED_BY_ANDROID_TELECOM_FRAMEWORK,
     UNABLE_TO_REGISTER,
+    NO_CONNECTIVITY,
 }
 
 data class NativeCall(

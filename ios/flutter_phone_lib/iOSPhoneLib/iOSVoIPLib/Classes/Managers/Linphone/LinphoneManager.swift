@@ -23,7 +23,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     internal lazy var linphoneAudio = { LinphoneAudio(manager: self) }()
     
     var isMicrophoneMuted: Bool {
-        return !linphoneCore.micEnabled
+        return !(linphoneCore?.micEnabled ?? true)
     }
     
     /**
@@ -134,7 +134,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     
     func register(callback: @escaping RegistrationCallback) {
         do {
-            guard let auth = pil.auth else {
+            guard let auth = pil.auth, isInitialized else {
                 throw InitializationError.noConfigurationProvided
             }
             
@@ -146,10 +146,9 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
             linphoneCore.removeDelegate(delegate: self.registrationListener)
             linphoneCore.addDelegate(delegate: self.registrationListener)
 
-            self.registrationCallbacks.append(callback)
-
             if (!linphoneCore.accountList.isEmpty) {
                 log("We are already registered, refreshing registration.")
+                self.registrationCallbacks.append(callback)
                 linphoneCore.refreshRegisters()
                 return
             }
@@ -160,6 +159,9 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
             try linphoneCore.addAccount(account: account)
             try linphoneCore.addAuthInfo(info: createAuthInfo(auth: auth))
             linphoneCore.defaultAccount = account
+            lastRegisteredCredentials = auth
+            // Only now, as a failure above is reported here and must not be reported again by the listener.
+            self.registrationCallbacks.append(callback)
         } catch (let error) {
             log("Linphone registration failed: \(error)")
             callback(.failed)
@@ -200,8 +202,8 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     }
     
     func unregister() {
-        linphoneCore.clearAccounts()
-        linphoneCore.clearAllAuthInfo()
+        linphoneCore?.clearAccounts()
+        linphoneCore?.clearAllAuthInfo()
         log("Unregister complete")
     }
 
@@ -258,21 +260,26 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     func terminateAllCalls() {
         do {
-           try linphoneCore.terminateAllCalls()
+           try linphoneCore?.terminateAllCalls()
         } catch {
             
         }
     }
     
     func call(to number: String) -> VoIPLibCall? {
-        let url = "\(number)@\(pil.auth!.domain)"
+        guard let core = linphoneCore, let auth = pil.auth else {
+            log("Unable to start call, Linphone is not initialized or there is no auth", level: .error)
+            return nil
+        }
+
+        let url = "\(number)@\(auth.domain)"
         
-        guard let address = linphoneCore.interpretUrl(url: url, applyInternationalPrefix: false) else {
+        guard let address = core.interpretUrl(url: url, applyInternationalPrefix: false) else {
             log("Unable to start call, failed to interpret URL: \(url)", level: .error)
             return nil
         }
         
-        guard let call = linphoneCore.inviteAddress(addr: address) else {
+        guard let call = core.inviteAddress(addr: address) else {
             log("Unable to start call, linphone did not create a call object", level: .error)
             return nil
         }
@@ -289,6 +296,15 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
         }
     }
     
+    func declineCall(for call: VoIPLibCall, reason: Reason) -> Bool {
+        do {
+            try call.linphoneCall.decline(reason: reason)
+            return true
+        } catch {
+            return false
+        }
+    }
+
     func endCall(for call: VoIPLibCall) -> Bool {
         do {
             try call.linphoneCall.terminate()
@@ -323,7 +339,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     
     func setMicrophone(muted: Bool) {
-        linphoneCore.micEnabled = !muted
+        linphoneCore?.micEnabled = !muted
     }
     
     func configureAudioSession() {
@@ -338,7 +354,7 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
 
     func setAudio(enabled:Bool) {
         log("Linphone set audio: \(enabled)")
-        linphoneCore.activateAudioSession(activated: enabled)
+        linphoneCore?.activateAudioSession(activated: enabled)
     }
     
     func setHold(call: VoIPLibCall, onHold hold:Bool) -> Bool {
@@ -389,7 +405,12 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     
     func sendDtmf(call: VoIPLibCall, dtmf: String) {
         do {
-            try call.linphoneCall.sendDtmfs(dtmfs: dtmf)
+            // sendDtmfs refuses while an earlier sequence is still being sent, dropping quickly typed digits.
+            if dtmf.count == 1, let digit = dtmf.first?.asciiValue {
+                try call.linphoneCall.sendDtmf(dtmf: CChar(digit))
+            } else {
+                try call.linphoneCall.sendDtmfs(dtmfs: dtmf)
+            }
         } catch (let error) {
             log("Sending dtmf failed: \(error)")
             return
@@ -405,10 +426,13 @@ class LinphoneManager: LinphoneLoggingServiceDelegate {
     }
     
     internal func refreshRegistration() {
-        linphoneCore.refreshRegisters()
+        linphoneCore?.refreshRegisters()
     }
     
-    private var ringbackPath: String {
-        Bundle.main.path(forResource: "ringback", ofType: "wav") ?? ""
+    /// The app's own ringback if it has one, otherwise the one this package ships.
+    var ringbackPath: String {
+        Bundle.main.path(forResource: "ringback", ofType: "wav")
+            ?? Bundle.module.path(forResource: "ringback", ofType: "wav")
+            ?? ""
     }
 }

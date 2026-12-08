@@ -26,6 +26,20 @@ public class Actions {
         linphone.acceptCall(for: call)
     }
     
+    /// Decline an incoming VoIPLibCall as busy.
+    ///
+    /// - Returns: `Bool` Whether declining went successfully
+    public func declineAsBusy() -> Bool {
+        linphone.declineCall(for: call, reason: .Busy)
+    }
+
+    /// Decline an incoming VoIPLibCall.
+    ///
+    /// - Returns: `Bool` Whether declining went successfully
+    public func decline() -> Bool {
+        linphone.declineCall(for: call, reason: .Declined)
+    }
+
     /// End an VoIPLibCall.
     ///
     /// - Parameters:

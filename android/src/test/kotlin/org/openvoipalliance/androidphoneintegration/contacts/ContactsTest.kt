@@ -12,6 +12,7 @@ import io.mockk.slot
 import io.mockk.verify
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -58,9 +59,10 @@ class ContactsTest {
 
     @Test
     fun `a contact without a name is not a contact`() {
-        returnsRow(" ", null)
+        val cursor = returnsRow(" ", null)
 
         assertNull(contacts.find(call))
+        assertTrue(cursor.isClosed)
     }
 
     @Test
@@ -100,9 +102,9 @@ class ContactsTest {
         verify(exactly = 2) { contentResolver.query(any(), any(), any(), any(), any()) }
     }
 
-    private fun returnsRow(name: String, photo: String?) {
-        every { contentResolver.query(capture(lookup), any(), any(), any(), any()) } answers {
-            MatrixCursor(arrayOf("display_name", "photo_uri")).apply { addRow(arrayOf(name, photo)) }
-        }
+    private fun returnsRow(name: String, photo: String?): MatrixCursor {
+        val cursor = MatrixCursor(arrayOf("display_name", "photo_uri")).apply { addRow(arrayOf(name, photo)) }
+        every { contentResolver.query(capture(lookup), any(), any(), any(), any()) } returns cursor
+        return cursor
     }
 }

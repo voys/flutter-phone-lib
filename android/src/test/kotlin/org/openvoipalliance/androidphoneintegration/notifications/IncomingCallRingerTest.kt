@@ -4,7 +4,9 @@ import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
 import android.media.MediaPlayer
+import android.media.RingtoneManager
 import android.net.Uri
+import android.os.Vibrator
 import android.os.Looper
 import android.provider.Settings
 import io.mockk.every
@@ -39,6 +41,7 @@ class IncomingCallRingerTest {
     private val ringer = IncomingCallRinger(application, pil, audioManager)
     private val players = mutableListOf<ShadowMediaPlayer>()
     private val mediaPlayers = mutableListOf<MediaPlayer>()
+    private val vibrator get() = shadowOf(application.getSystemService(Vibrator::class.java))
     private val appRingtone = Uri.parse("android.resource://${application.packageName}/raw/ringtone")
 
     @Before
@@ -52,6 +55,7 @@ class IncomingCallRingerTest {
         }
         ShadowMediaPlayer.addMediaInfo(dataSource(Settings.System.DEFAULT_RINGTONE_URI), MediaInfo(1000, 0))
         ShadowMediaPlayer.addMediaInfo(dataSource(appRingtone), MediaInfo(1000, 0))
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, Settings.System.DEFAULT_RINGTONE_URI)
     }
 
     @After
@@ -99,6 +103,61 @@ class IncomingCallRingerTest {
     }
 
     @Test
+    fun `on vibrate the phone vibrates without ringing until stopped`() {
+        every { audioManager.ringerMode } returns AndroidAudioManager.RINGER_MODE_VIBRATE
+
+        ringer.start()
+
+        assertTrue(players.isEmpty())
+        assertTrue(vibrator.isVibrating)
+
+        ringer.stop()
+        assertTrue(!vibrator.isVibrating)
+    }
+
+    @Test
+    fun `ringing also vibrates only when the user has vibrate when ringing on`() {
+        ringer.start()
+        assertTrue(!vibrator.isVibrating)
+        ringer.stop()
+
+        Settings.System.putInt(application.contentResolver, Settings.System.VIBRATE_WHEN_RINGING, 1)
+        ringer.start()
+        assertTrue(vibrator.isVibrating)
+        assertEquals(2, players.size)
+    }
+
+    @Test
+    fun `nothing vibrates on silent`() {
+        every { audioManager.ringerMode } returns AndroidAudioManager.RINGER_MODE_SILENT
+        Settings.System.putInt(application.contentResolver, Settings.System.VIBRATE_WHEN_RINGING, 1)
+
+        ringer.start()
+
+        assertTrue(!vibrator.isVibrating)
+    }
+
+    @Test
+    fun `nothing rings when the user chose no ringtone`() {
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, null)
+
+        ringer.start()
+
+        assertEquals(State.END, players.single().state)
+        verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+    }
+
+    @Test
+    fun `the app's own ringtone still rings when the user chose no ringtone`() {
+        RingtoneManager.setActualDefaultRingtoneUri(application, RingtoneManager.TYPE_RINGTONE, null)
+        every { pil.preferences } returns Preferences(useApplicationProvidedRingtone = true)
+
+        ringer.start()
+
+        assertEquals(dataSource(appRingtone), players.single().dataSource)
+    }
+
+    @Test
     fun `starting while ringing changes nothing`() {
         ringer.start()
         ringer.start()
@@ -128,13 +187,28 @@ class IncomingCallRingerTest {
     }
 
     @Test
-    fun `an unusable ringtone plays nothing`() {
+    fun `an unusable ringtone plays nothing and doesn't stop later calls ringing`() {
         ShadowMediaPlayer.addException(dataSource(Settings.System.DEFAULT_RINGTONE_URI), IOException())
 
         ringer.start()
         shadowOf(Looper.getMainLooper()).idle()
 
-        assertEquals(State.IDLE, players.single().state)
+        assertEquals(State.END, players.single().state)
+        verify(exactly = 0) { audioManager.requestAudioFocus(any<AudioFocusRequest>()) }
+
+        ringer.stop()
+        ringer.start()
+        assertEquals(2, players.size)
+    }
+
+    @Test
+    fun `stopping before the ringtone is prepared still releases it`() {
+        ringer.start()
+
+        ringer.stop()
+
+        assertEquals(State.END, players.single().state)
+        verify { audioManager.abandonAudioFocusRequest(any()) }
     }
 
     // Robolectric doesn't record MediaPlayer.setPreferredDevice, so the log is all there is to see.

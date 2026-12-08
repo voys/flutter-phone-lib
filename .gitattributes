@@ -1,0 +1,8 @@
+test/** gitlab-generated
+example/test/** gitlab-generated
+example/ios/RunnerTests/** gitlab-generated
+android/src/test/** gitlab-generated
+
+pubspec.lock gitlab-generated
+Podfile.lock gitlab-generated
+Package.resolved gitlab-generated

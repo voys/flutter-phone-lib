@@ -98,6 +98,8 @@ internal class VoIPService : CoreService(), PILEventListener {
 
         pil.writeLog("Starting the VoIP Service and creating notification channels")
         appLifecycle.addObserver(appVisibilityObserver)
+        // Each start command, e.g. a notification button press, would otherwise add another loop.
+        handler.removeCallbacks(callEventLoop)
         handler.post(callEventLoop)
         showForegroundServiceNotification(false)
 

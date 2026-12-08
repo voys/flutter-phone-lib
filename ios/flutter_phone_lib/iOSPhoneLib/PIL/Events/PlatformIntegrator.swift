@@ -46,8 +46,12 @@ class PlatformIntegrator: PILEventDelegate {
             case .callConnected:
                 callKitUpdateCurrentCall()
                 pil.app.requestCallUi()
-            case.attendedTransferConnected,
-                .incomingCallReceived,
+            case .incomingCallReceived:
+                if let call = pil.calls.activeCall {
+                    pil.iOSCallKit.reportIncomingCallIfUnknown(call: call)
+                }
+                callKitUpdateCurrentCall()
+            case .attendedTransferConnected,
                 .callStateUpdated:
                 callKitUpdateCurrentCall()
             default:
@@ -55,8 +59,8 @@ class PlatformIntegrator: PILEventDelegate {
         }
     }
     
-    internal func notifyIfMissedCall(call: VoIPLibCall) {
-        if !call.wasMissed { return }
+    internal func notifyIfMissedCall(call: VoIPLibCall, declinedWhileInCall: Bool = false) {
+        if !call.wasMissed && !declinedWhileInCall { return }
         
         if !pil.app.notifyOnMissedCall { return }
         

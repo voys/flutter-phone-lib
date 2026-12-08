@@ -161,19 +161,23 @@ internal class IncomingCallNotification(private val incomingCallRinger: Incoming
      *
      */
     private fun repeatBroadcastToEnsureIncomingCallActivityIsCancelled() {
-        context.sendBroadcast(Intent(CANCEL_INCOMING_CALL_ACTION))
+        sendCancelBroadcast()
 
         CoroutineScope(IO).launch {
             repeat(10) {
                 if (pil.calls.isInCall) return@repeat
 
                 CoroutineScope(Main).launch {
-                    context.sendBroadcast(Intent(CANCEL_INCOMING_CALL_ACTION))
+                    sendCancelBroadcast()
                 }
                 delay(300)
             }
         }
     }
+
+    private fun sendCancelBroadcast() = context.sendBroadcast(
+        Intent(CANCEL_INCOMING_CALL_ACTION).setPackage(context.packageName)
+    )
 
     private fun log(message: String) = logWithContext(message, "INCOMING-CALL-NOTIFICATION")
 

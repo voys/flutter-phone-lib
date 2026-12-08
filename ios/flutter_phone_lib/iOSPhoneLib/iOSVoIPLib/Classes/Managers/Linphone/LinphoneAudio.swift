@@ -4,15 +4,18 @@ import linphonesw
 internal class LinphoneAudio {
     private let manager: LinphoneManager
     
-    private lazy var core: Core = {
-        manager.linphoneCore!
-    }()
+    /// Nil when linphone failed to start, while route changes from the OS still arrive.
+    private var core: Core? {
+        manager.linphoneCore
+    }
     
     init(manager: LinphoneManager) {
         self.manager = manager
     }
     
     func routeAudio(to route: AudioRoute, onlySetDefaults: Bool = false) {
+        guard let core = core else { return }
+
         let outputRoute = route
         
         // We don't want to set the input route to speaker, ever. So if the output route is to speaker,
@@ -45,7 +48,7 @@ internal class LinphoneAudio {
     }
     
     func findDevice(_ route: AudioRoute) -> AudioDevice? {
-        return core.audioDevices.filter { device in
+        return core?.audioDevices.filter { device in
             route.matchesLinphoneDevice(device)
         }.first
     }
@@ -65,7 +68,7 @@ internal class LinphoneAudio {
     }
     
     var currentAudioDevice: AudioDevice? {
-        return core.outputAudioDevice
+        return core?.outputAudioDevice
     }
     
     /// Linphone reports no output device while a call's audio stream is stopped (e.g. on hold),
@@ -73,9 +76,9 @@ internal class LinphoneAudio {
     private var lastKnownRoute: AudioRoute = .phone
 
     var currentRoute: AudioRoute {
-        if let route = core.outputAudioDevice?.asRoute {
+        if let route = core?.outputAudioDevice?.asRoute {
             lastKnownRoute = route
-        } else if core.callsNb == 0 {
+        } else if (core?.callsNb ?? 0) == 0 {
             lastKnownRoute = .phone
         }
 
@@ -83,7 +86,7 @@ internal class LinphoneAudio {
     }
     
     var audioDevicesAsString: String {
-        core.audioDevicesAsString
+        core?.audioDevicesAsString ?? ""
     }
 }
 

@@ -151,6 +151,16 @@ class PlatformIntegratorTest {
     }
 
     @Test
+    fun `a call declined while in a call is notified as missed`() {
+        val voipLibCall = mockk<Call> { every { wasMissed } returns false }
+        every { factory.make(voipLibCall) } returns call
+
+        integrator.notifyIfMissedCall(voipLibCall, declinedWhileInCall = true)
+
+        assertTrue(missedCallNotificationShown())
+    }
+
+    @Test
     fun `answered calls and apps that opt out get no missed call notification`() {
         val answered = mockk<Call> { every { wasMissed } returns false }
         integrator.notifyIfMissedCall(answered)

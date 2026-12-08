@@ -25,7 +25,14 @@ class ProxyEventListener : PILEventDelegate {
             default: fatalError("Unknown event: \(event) - Add event type to ProxyEventListener")
         }
 
-        phoneLib.channel.invokeMethod("onEvent", arguments: arguments)
+        // Flutter only accepts channel messages from the main thread.
+        if Thread.isMainThread {
+            phoneLib.channel.invokeMethod("onEvent", arguments: arguments)
+        } else {
+            DispatchQueue.main.async { [phoneLib] in
+                phoneLib.channel.invokeMethod("onEvent", arguments: arguments)
+            }
+        }
     }
     
     private let phoneLib: PhoneLibPlugin

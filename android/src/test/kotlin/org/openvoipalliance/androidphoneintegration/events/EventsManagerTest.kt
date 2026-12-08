@@ -47,7 +47,7 @@ class EventsManagerTest {
 
     @Before
     fun setUp() {
-        every { pil.isStarted } returns true
+        every { pil.voipLib.isInitialized } returns true
         every { pil.sessionState } returns state
     }
 
@@ -81,14 +81,25 @@ class EventsManagerTest {
     }
 
     @Test
-    fun `nothing is broadcast until the PIL is started`() {
-        every { pil.isStarted } returns false
+    fun `nothing is broadcast until the VoIP library is initialized`() {
+        every { pil.voipLib.isInitialized } returns false
         events.listen(listener)
 
         events.broadcast(CallConnected(state))
         idleMainLooper()
 
         assertTrue(received.isEmpty())
+    }
+
+    @Test
+    fun `a call ending after the PIL is stopped is still broadcast`() {
+        every { pil.isStarted } returns false
+        events.listen(listener)
+
+        events.broadcast(CallEnded(state))
+        idleMainLooper()
+
+        assertEquals(1, received.size)
     }
 
     @Test

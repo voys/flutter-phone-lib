@@ -77,6 +77,7 @@
     "IncomingCallSetupFailed"
   ],
   "callSetupFailedReasons": [
+    "UNKNOWN",
     "IN_CALL",
     "REJECTED_BY_ANDROID_TELECOM_FRAMEWORK",
     "UNABLE_TO_REGISTER"

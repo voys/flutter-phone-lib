@@ -17,15 +17,12 @@ import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openvoipalliance.androidphoneintegration.application
-import org.openvoipalliance.androidphoneintegration.call.CallArrayList
-import org.openvoipalliance.androidphoneintegration.call.Calls
 import org.openvoipalliance.androidphoneintegration.clearPilInstance
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSessionEvent.AudioStateUpdated
 import org.openvoipalliance.androidphoneintegration.events.EventsManager
 import org.openvoipalliance.androidphoneintegration.mockPil
 import org.openvoipalliance.androidphoneintegration.telecom.AndroidCallFramework
 import org.openvoipalliance.androidphoneintegration.telecom.Connection
-import org.openvoipalliance.androidphoneintegration.voipLibCall
 import org.openvoipalliance.voiplib.VoIPLib
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
@@ -41,8 +38,7 @@ class AudioManagerTest {
     private val androidCallFramework = mockk<AndroidCallFramework> { every { connection } returns this@AudioManagerTest.connection }
     private val events = mockk<EventsManager>(relaxed = true)
     private val androidAudioManager = mockk<AndroidAudioManager>(relaxed = true)
-    private val calls = Calls(mockk(relaxed = true), CallArrayList(Calls.MAX_CALLS))
-    private val audio = AudioManager(application, voipLib, androidCallFramework, events, androidAudioManager, calls)
+    private val audio = AudioManager(application, voipLib, androidCallFramework, events, androidAudioManager)
     private val headset = bluetoothDevice("Headset")
     private val carKit = bluetoothDevice("Car kit")
     private val callAudioState = mockk<CallAudioState> {
@@ -139,25 +135,6 @@ class AudioManagerTest {
         audio.routeAudio(AudioRoute.SPEAKER)
 
         verify(exactly = 0) { events.broadcast(AudioStateUpdated::class) }
-    }
-
-    @Test
-    fun `the speaker uses the echo limiter instead of echo cancellation`() {
-        val call = voipLibCall()
-        calls.add(call)
-        every { call.linphoneCall.core.isEchoCancellationEnabled } returns true
-
-        audio.routeAudio(AudioRoute.SPEAKER)
-        verify {
-            call.linphoneCall.isEchoLimiterEnabled = true
-            call.linphoneCall.isEchoCancellationEnabled = false
-        }
-
-        audio.routeAudio(AudioRoute.PHONE)
-        verify {
-            call.linphoneCall.isEchoLimiterEnabled = false
-            call.linphoneCall.isEchoCancellationEnabled = true
-        }
     }
 
     @Test

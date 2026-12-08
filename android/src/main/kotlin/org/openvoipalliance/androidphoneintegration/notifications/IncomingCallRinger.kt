@@ -3,6 +3,8 @@ package org.openvoipalliance.androidphoneintegration.notifications
 import android.content.Context
 import android.media.*
 import android.net.Uri
+import android.os.VibrationEffect
+import android.os.Vibrator
 import android.provider.Settings
 import org.openvoipalliance.androidphoneintegration.PIL
 import org.openvoipalliance.androidphoneintegration.logWithContext
@@ -17,6 +19,11 @@ class IncomingCallRinger(
 
     private var player: MediaPlayer? = null
 
+    private var isVibrating = false
+
+    private val vibrator: Vibrator?
+        get() = context.getSystemService(Vibrator::class.java)
+
     private val handler = AudioFocusHandler()
 
     private val ringtone: Uri
@@ -25,16 +32,30 @@ class IncomingCallRinger(
             false -> Settings.System.DEFAULT_RINGTONE_URI
         }
 
-    private val isOnSilentOrVibrate
-        get() = manager.ringerMode != AudioManager.RINGER_MODE_NORMAL
+    private val userChoseNoRingtone
+        get() = !pil.preferences.useApplicationProvidedRingtone &&
+            RingtoneManager.getActualDefaultRingtoneUri(context, RingtoneManager.TYPE_RINGTONE) == null
+
+    private val shouldVibrateWhenRinging
+        get() = Settings.System.getInt(context.contentResolver, Settings.System.VIBRATE_WHEN_RINGING, 0) == 1
 
     /**
-     * Starts playing the phone's ringtone if that is what the user has chosen.
+     * Starts playing the phone's ringtone and vibrating, as the user's ringer mode and settings ask for.
      */
     fun start() {
-        if (isOnSilentOrVibrate) {
-            log("The user's phone is not set to ring, not doing anything.")
-            return
+        when (manager.ringerMode) {
+            AudioManager.RINGER_MODE_SILENT -> {
+                log("The user's phone is on silent, not doing anything.")
+                return
+            }
+            AudioManager.RINGER_MODE_VIBRATE -> {
+                vibrate()
+                return
+            }
+        }
+
+        if (shouldVibrateWhenRinging) {
+            vibrate()
         }
 
         if (player != null || isStarted) {
@@ -42,13 +63,20 @@ class IncomingCallRinger(
             return
         }
 
-        player = MediaPlayer()
+        log("Starting ringer: $ringtone")
+
+        val player = MediaPlayer()
+
+        if (player.findRingtone() == null) {
+            player.release()
+            return
+        }
+
+        this.player = player
 
         requestAudioFocus()
 
-        log("Starting ringer: $ringtone")
-
-        player?.findRingtone()?.apply {
+        player.apply {
             applyPreferredOutputDevice()
             setOnPreparedListener(this@IncomingCallRinger)
             setAudioAttributes(ringAttributes)
@@ -100,6 +128,11 @@ class IncomingCallRinger(
      * null will be returned.
      */
     private fun MediaPlayer.findRingtone(): MediaPlayer? {
+        if (userChoseNoRingtone) {
+            log("The user has chosen not to have a ringtone, not playing anything.")
+            return null
+        }
+
         try {
             log("Attempting to use the ringtone uri: $ringtone", LogLevel.WARNING)
             setDataSource(context, ringtone)
@@ -113,7 +146,7 @@ class IncomingCallRinger(
                 setType(RingtoneManager.TYPE_RINGTONE)
             }.let {
                 it.cursor
-                setDataSource(context, it.getRingtoneUri(1))
+                setDataSource(context, it.getRingtoneUri(0))
             }
             return this
         } catch (e: Exception) {
@@ -126,21 +159,39 @@ class IncomingCallRinger(
         return null
     }
 
+    private fun vibrate() {
+        if (isVibrating) return
+
+        val vibrator = vibrator?.takeIf { it.hasVibrator() } ?: return
+
+        log("Starting to vibrate")
+        vibrator.vibrate(VibrationEffect.createWaveform(VIBRATION_PATTERN, 0), ringAttributes)
+        isVibrating = true
+    }
+
     /**
-     * Stop playing the phone's ringtone.
+     * Stop playing the phone's ringtone and vibrating.
      */
     fun stop() {
-        try {
-            player?.apply {
-                log("Stopping ringer")
-                stop()
-                release()
-            }
-            player = null
-            manager.abandonAudioFocusRequest(audioFocusRequest)
-        } catch (e: Exception) {
-            log("Unable to stop ringer: " + e.message, ERROR)
+        if (isVibrating) {
+            vibrator?.cancel()
+            isVibrating = false
         }
+
+        player?.apply {
+            log("Stopping ringer")
+
+            // Throws when it hasn't been prepared yet, which releasing still takes care of.
+            try {
+                stop()
+            } catch (e: IllegalStateException) {
+                log("Unable to stop ringer: " + e.message, ERROR)
+            }
+
+            release()
+        }
+        player = null
+        manager.abandonAudioFocusRequest(audioFocusRequest)
     }
 
     private val isStarted
@@ -148,6 +199,11 @@ class IncomingCallRinger(
 
     private fun log(message: String, level: LogLevel = LogLevel.INFO) =
         logWithContext(message, "INCOMING-CALL-RINGER", level)
+
+    private companion object {
+        /** Off, then on, then off again in milliseconds, repeated while ringing. */
+        val VIBRATION_PATTERN = longArrayOf(0, 1000, 1000)
+    }
 
     inner class AudioFocusHandler : AudioManager.OnAudioFocusChangeListener {
         override fun onAudioFocusChange(focusChange: Int) {

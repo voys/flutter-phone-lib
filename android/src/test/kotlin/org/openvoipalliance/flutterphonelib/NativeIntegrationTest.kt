@@ -69,7 +69,10 @@ class NativeIntegrationTest {
             NativeMiddlewareUnavailableReason.UNABLE_TO_REGISTER,
             UnavailableReason.UNABLE_TO_REGISTER.toNative(),
         )
-        assertNull(UnavailableReason.NO_CONNECTIVITY.toNative())
+        assertEquals(
+            NativeMiddlewareUnavailableReason.NO_CONNECTIVITY,
+            UnavailableReason.NO_CONNECTIVITY.toNative(),
+        )
         assertNull(null.toNative())
     }
 

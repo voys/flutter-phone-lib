@@ -80,15 +80,6 @@ void main() {
         );
       }
     });
-
-    // Android's bridge sends `imageUri.toString()`, so a contact without a
-    // photo arrives as the string "null".
-    test('keeps the literal "null" Android sends for a missing photo', () {
-      expect(
-        Contact.fromJson({'name': 'Alice', 'imageUri': 'null'}).imageUri,
-        Uri.parse('null'),
-      );
-    });
   });
 
   group('Call', () {

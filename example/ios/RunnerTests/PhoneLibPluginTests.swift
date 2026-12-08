@@ -66,6 +66,15 @@ final class PhoneLibPluginTests: XCTestCase {
         XCTAssertTrue(PhoneLibPlugin.instance === first)
     }
 
+    func testPlayingAToneWithoutADigitIsAnError() {
+        let plugin = PhoneLibPlugin(RecordingMessenger().channel())
+        var reply: Any?
+
+        plugin.handle(FlutterMethodCall(methodName: "PhoneLib.playToneLocally", arguments: "")) { reply = $0 }
+
+        XCTAssertEqual((reply as? FlutterError)?.code, "invalidArgument")
+    }
+
     func testLogsReachTheAppsCallback() {
         var received: [(String, LogLevel)] = []
         PhoneLibPlugin.onLogReceived = { received.append(($0, $1)) }

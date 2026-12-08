@@ -50,6 +50,11 @@ internal class LinphoneListener: CoreDelegate {
     }
     
     func onTransferStateChanged(core: Core, transferred: LinphoneCall, callState: LinphoneCall.State) {
+        log("OnTransferStateChanged, state:\(callState).")
+
+        // Progress and failure are reported too; only a connected transfer has merged the calls.
+        guard callState == .Connected else { return }
+
         guard let delegate = self.linphoneManager.config?.callDelegate else {
             log("Unable to send VoIPLibCall transfer event as no VoIPLibCall delegate")
             return
