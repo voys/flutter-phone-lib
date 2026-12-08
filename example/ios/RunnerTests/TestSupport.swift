@@ -117,6 +117,7 @@ func XCTAssertSameValue(
 /// Records what native sends to Dart.
 class RecordingMessenger: NSObject, FlutterBinaryMessenger {
     private(set) var sent: [FlutterMethodCall] = []
+    private(set) var sentOnMainThread: [Bool] = []
 
     func channel() -> FlutterMethodChannel {
         FlutterMethodChannel(name: "org.openvoipalliance.flutterphonelib/foreground", binaryMessenger: self)
@@ -128,6 +129,7 @@ class RecordingMessenger: NSObject, FlutterBinaryMessenger {
 
     func send(onChannel channel: String, message: Data?, binaryReply callback: FlutterBinaryReply? = nil) {
         sent.append(FlutterStandardMethodCodec.sharedInstance().decodeMethodCall(message!))
+        sentOnMainThread.append(Thread.isMainThread)
     }
 
     func setMessageHandlerOnChannel(

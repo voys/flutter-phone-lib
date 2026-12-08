@@ -32,9 +32,9 @@ public class CallActions {
     }
     
     public func toggleHold() {
-        let isOnHold: Bool = pil.calls.activeCall!.isOnHold
+        guard let call = pil.calls.activeCall else { return }
         
-        if isOnHold {
+        if call.isOnHold {
             unhold()
         } else {
             hold()

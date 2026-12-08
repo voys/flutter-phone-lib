@@ -87,4 +87,29 @@ final class VoIPLibTests: XCTestCase {
 
         XCTAssertEqual(completed, 2)
     }
+
+    func testThereIsAlwaysARingback() {
+        let path = LinphoneManager().ringbackPath
+
+        XCTAssertTrue(path.hasSuffix("ringback.wav"))
+        XCTAssertTrue(FileManager.default.fileExists(atPath: path))
+    }
+
+    func testWithoutACoreNothingCrashes() {
+        let voipLib = VoIPLib()
+
+        voipLib.isMicrophoneMuted = true
+        XCTAssertFalse(voipLib.isMicrophoneMuted)
+        voipLib.setAudio(enabled: true)
+        voipLib.refreshRegistration()
+        voipLib.terminateAllCalls()
+        voipLib.unregister()
+        voipLib.startEchoCancellerCalibration()
+        XCTAssertFalse(voipLib.call(to: "0123456789"))
+
+        voipLib.audio.routeAudio(to: .speaker)
+        XCTAssertEqual(voipLib.audio.availableRoutes, [.speaker])
+        XCTAssertEqual(voipLib.audio.currentRoute, .phone)
+        XCTAssertEqual(voipLib.audio.audioDevicesAsString, "")
+    }
 }

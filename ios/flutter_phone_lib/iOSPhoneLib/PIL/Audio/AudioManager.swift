@@ -114,6 +114,12 @@ public class AudioManager {
     }
     
     @objc func handleRouteChange(notification: Notification) {
+        // Posted on a background thread, while linphone and the event listeners need the main one.
+        guard Thread.isMainThread else {
+            DispatchQueue.main.async { self.handleRouteChange(notification: notification) }
+            return
+        }
+
         log("Audio route changed (reason: \(routeChangeReason(notification))): \(audioSession.stateForLog)")
         setAppropriateDefaults()
         log("Detected audio route change from the OS: \(linphoneAudio.audioDevicesAsString)")

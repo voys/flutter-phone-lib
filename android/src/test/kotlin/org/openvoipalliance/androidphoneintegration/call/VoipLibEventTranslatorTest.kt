@@ -1,5 +1,6 @@
 package org.openvoipalliance.androidphoneintegration.call
 
+import io.mockk.Called
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.slot
@@ -11,6 +12,7 @@ import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.linphone.core.Reason
 import org.openvoipalliance.androidphoneintegration.CallSessionState
 import org.openvoipalliance.androidphoneintegration.android.PlatformIntegrator
 import org.openvoipalliance.androidphoneintegration.clearPilInstance
@@ -29,6 +31,7 @@ import org.openvoipalliance.androidphoneintegration.mockPil
 import org.openvoipalliance.androidphoneintegration.telecom.AndroidCallFramework
 import org.openvoipalliance.androidphoneintegration.telecom.Connection
 import org.openvoipalliance.androidphoneintegration.voipLibCall
+import org.openvoipalliance.voiplib.Actions
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -66,13 +69,39 @@ class VoipLibEventTranslatorTest {
     }
 
     @Test
-    fun `an incoming call is ignored while in a call`() {
+    fun `an incoming call is declined as busy while in a call`() {
+        val actions = mockk<Actions>(relaxed = true)
+        every { pil.voipLib.actions(call) } returns actions
         calls.add(other)
 
         translator.incomingCallReceived(call)
 
         assertEquals(listOf(other), calls.toList())
+        verify { actions.decline(Reason.Busy) }
         verify(exactly = 0) { events.broadcast(any<kotlin.reflect.KClass<out Event.CallSessionEvent>>()) }
+    }
+
+    @Test
+    fun `a declined call ending leaves the ongoing call alone`() {
+        every { pil.voipLib.actions(call) } returns mockk(relaxed = true)
+        calls.add(other)
+        translator.incomingCallReceived(call)
+
+        translator.callEnded(call)
+
+        assertEquals(listOf(other), calls.toList())
+        verify { events wasNot Called }
+    }
+
+    @Test
+    fun `a call declined while in a call is notified as missed once released`() {
+        every { pil.voipLib.actions(call) } returns mockk(relaxed = true)
+        calls.add(other)
+        translator.incomingCallReceived(call)
+
+        translator.callReleased(call)
+
+        verify { platformIntegrator.notifyIfMissedCall(call, declinedWhileInCall = true) }
     }
 
     @Test

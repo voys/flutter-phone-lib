@@ -6,11 +6,13 @@ import com.google.gson.Gson
 import io.flutter.embedding.engine.plugins.FlutterPlugin
 import io.mockk.every
 import io.mockk.mockk
+import io.mockk.slot
 import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
 import org.junit.Test
@@ -136,13 +138,25 @@ class DartToNativeContractTest {
     }
 
     @Test
-    fun `stop clears the persisted state and stops the PIL`() {
+    fun `stop clears the persisted credentials and preferences and stops the PIL`() {
         invoke(contractCall("initializePhoneLib"))
         invoke(contractCall("PhoneLib.stop"))
 
-        assertTrue(application.sharedPreferences.all.isEmpty())
+        assertEquals(setOf(PhoneLib.Keys.USER_AGENT), application.sharedPreferences.all.keys)
+        assertNull(application.authStore.load())
         assertNull(passwords.password)
         verify { pil.stop() }
+    }
+
+    @Test
+    fun `after stop and start everything needed to start natively is persisted again`() {
+        invoke(contractCall("initializePhoneLib"))
+        invoke(contractCall("PhoneLib.stop"))
+        invoke(contractCall("PhoneLib.start"))
+
+        assertEquals(contractAuth, application.authStore.load())
+        assertTrue(application.sharedPreferences.contains(PhoneLib.Keys.PREFERENCES))
+        assertTrue(application.sharedPreferences.contains(PhoneLib.Keys.USER_AGENT))
     }
 
     @Test
@@ -231,7 +245,7 @@ class DartToNativeContractTest {
             actions.hold()
             actions.unhold()
             actions.toggleHold()
-            actions.sendDtmf('7', playToneLocally = false)
+            actions.sendDtmf("7", playToneLocally = false)
             actions.beginAttendedTransfer("+31507654321")
             actions.completeAttendedTransfer()
             actions.answer()
@@ -240,12 +254,11 @@ class DartToNativeContractTest {
         }
     }
 
-    // Dart accepts a string, but only its first character is sent.
     @Test
-    fun `sendDtmf sends only the first character`() {
+    fun `sendDtmf sends every character`() {
         invoke("CallActions.sendDtmf", mapOf("dtmf" to "123", "playToneLocally" to true))
 
-        verify { actions.sendDtmf('1', playToneLocally = true) }
+        verify { actions.sendDtmf("123", playToneLocally = true) }
     }
 
     @Test
@@ -302,6 +315,34 @@ class DartToNativeContractTest {
 
         background.onAttachedToActivity(mockk(relaxed = true))
         assertTrue(PhoneLib.channel != null)
+    }
+
+    @Test
+    fun `an older engine detaching leaves the newer engine's channel in place`() {
+        val newer = PhoneLib()
+        newer.onAttachedToEngine(mockk<FlutterPlugin.FlutterPluginBinding> {
+            every { binaryMessenger } returns RecordingMessenger()
+            every { applicationContext } returns application
+        })
+        newer.onAttachedToActivity(mockk(relaxed = true))
+        val newerChannel = PhoneLib.channel
+
+        plugin.onDetachedFromEngine(mockk(relaxed = true))
+
+        assertSame(newerChannel, PhoneLib.channel)
+        newer.onDetachedFromEngine(mockk(relaxed = true))
+        assertNull(PhoneLib.channel)
+    }
+
+    @Test
+    fun `a detached engine stops receiving events`() {
+        invoke("EventsManager.listen", null)
+        val listener = slot<PILEventListener>()
+        verify { events.listen(capture(listener)) }
+
+        plugin.onDetachedFromEngine(mockk(relaxed = true))
+
+        verify { events.stopListening(listener.captured) }
     }
 
     private fun contractCall(method: String) =

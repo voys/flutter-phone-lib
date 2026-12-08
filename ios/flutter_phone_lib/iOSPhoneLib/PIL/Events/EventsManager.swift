@@ -29,7 +29,8 @@ public class EventsManager {
     }
     
     internal func broadcast(event: Event) {
-        if !pil.isStarted {
+        // Not only once started: a call still ending after stop must still be cleaned up.
+        if !pil.voipLib.isInitialized {
             return
         }
         

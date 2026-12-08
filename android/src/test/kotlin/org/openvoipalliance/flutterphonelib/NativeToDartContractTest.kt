@@ -2,6 +2,7 @@ package org.openvoipalliance.flutterphonelib
 
 import org.junit.After
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertNull
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.openvoipalliance.androidphoneintegration.CallSessionState
@@ -110,10 +111,9 @@ class NativeToDartContractTest {
         ProxyEventListener().onEvent(Event.CallSessionEvent.CallConnected(Fixtures.sessionState()))
     }
 
-    // Dart's Contact.fromJson keeps this as Uri("null"); see test/models_test.dart.
     @Test
-    fun `a contact without a photo sends the string null`() {
-        assertEquals("null", Contact("Bob", null).toMap()["imageUri"])
+    fun `a contact without a photo sends no image uri`() {
+        assertNull(Contact("Bob", null).toMap()["imageUri"])
     }
 
     private fun concreteEvents(root: Class<out Event>): List<Class<out Event>> =

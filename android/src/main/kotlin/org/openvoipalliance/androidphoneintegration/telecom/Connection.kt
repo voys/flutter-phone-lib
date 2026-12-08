@@ -1,6 +1,7 @@
 package org.openvoipalliance.androidphoneintegration.telecom
 
 import android.annotation.SuppressLint
+import android.os.Build
 import android.telecom.CallAudioState
 import android.telecom.DisconnectCause
 import org.linphone.core.Reason
@@ -123,13 +124,30 @@ class Connection internal constructor(
             when (callAudioState?.route) {
                 CallAudioState.ROUTE_EARPIECE -> phoneLib.actions(it).routeAudioToEarpiece(it)
                 CallAudioState.ROUTE_SPEAKER -> phoneLib.actions(it).routeAudioToSpeaker(it)
-                CallAudioState.ROUTE_BLUETOOTH -> phoneLib.actions(it).routeAudioToBluetooth(it)
+                CallAudioState.ROUTE_BLUETOOTH -> phoneLib.actions(it).routeAudioToBluetooth(
+                    it,
+                    callAudioState.activeBluetoothDeviceName,
+                )
                 CallAudioState.ROUTE_WIRED_HEADSET -> phoneLib.actions(it).routeAudioToHeadset(it)
                 else -> phoneLib.actions(it).routeAudioToEarpiece(it)
             }
 
+            applyEchoSettings(onSpeaker = callAudioState?.route == CallAudioState.ROUTE_SPEAKER)
+
             pil.events.broadcast(Event.CallSessionEvent.AudioStateUpdated::class)
         }
+
+    /**
+     * The echo limiter is a brute-force method to prevent echo, it should only be used
+     * when it is really necessary, such as when the user is using the phone's speaker.
+     */
+    private fun applyEchoSettings(onSpeaker: Boolean) = calls.forEach {
+        it.linphoneCall.isEchoLimiterEnabled = onSpeaker
+        // Off the speaker, defer to the core, which disables software AEC on devices with a
+        // built-in one.
+        it.linphoneCall.isEchoCancellationEnabled =
+            !onSpeaker && it.linphoneCall.core.isEchoCancellationEnabled
+    }
 
     private fun destroyIfNoCallsExist() {
         if (calls.isInCall) return
@@ -142,6 +160,22 @@ class Connection internal constructor(
 
     private fun log(message: String) = logWithContext(message, "TELECOM-CONNECTION")
 }
+
+/**
+ * The bluetooth device Telecom is using, so linphone can use the same one when several are
+ * connected. Reading its name needs BLUETOOTH_CONNECT, without which there's no preference.
+ */
+@get:SuppressLint("MissingPermission")
+private val CallAudioState.activeBluetoothDeviceName: String?
+    get() = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+        try {
+            activeBluetoothDevice?.name
+        } catch (e: SecurityException) {
+            null
+        }
+    } else {
+        null
+    }
 
 private val Int.asRouteString
     get() = when(this) {

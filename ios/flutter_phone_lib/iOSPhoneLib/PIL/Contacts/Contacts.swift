@@ -31,27 +31,19 @@ class Contacts {
     }
     
     func find(number: String, identifier: String)  -> Contact? {
-        if let contact = self.cachedContacts[identifier] {
-            if let contact = contact {
-                return contact.exists ? contact : nil
-            }
+        // Not-found is cached too: this runs for every session state, twice a second during a call.
+        if let cached = cachedContacts[identifier] {
+            return cached.flatMap { $0.exists ? $0 : nil }
         }
         
         if CNContactStore.authorizationStatus(for: .contacts) != .authorized {
             return nil
         }
         
-        if let cachedContact = cachedContacts[identifier] {
-            return cachedContact
-        }
+        let contact = searchForNumberInUnifiedContacts(number: number)?.toContact() ?? Contact.notFound()
+        cachedContacts[identifier] = contact
         
-        let contact = searchForNumberInUnifiedContacts(number: number)
-        
-        if contact != nil {
-            cachedContacts[identifier] = contact?.toContact() ?? Contact.notFound()
-        }
-        
-        return cachedContacts[identifier, default: nil].flatMap { $0.exists ? $0 : nil }
+        return contact.exists ? contact : nil
     }
     
     private func searchForNumberInUnifiedContacts(number: String) -> CNContact? {
@@ -72,8 +64,9 @@ class Contacts {
         cachedContacts.removeAll()
     }
     
+    // Posted on a background thread, while the cache is read on the main one.
     @objc func addressBookDidChange() {
-        clearCache()
+        DispatchQueue.main.async { self.clearCache() }
     }
 }
 

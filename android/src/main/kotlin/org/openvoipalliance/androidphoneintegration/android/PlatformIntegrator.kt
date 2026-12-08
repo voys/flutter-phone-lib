@@ -60,8 +60,8 @@ internal class PlatformIntegrator(
        else -> {}
     }
 
-    internal fun notifyIfMissedCall(call: VoipLibCall) {
-        if (call.wasMissed && pil.app.notifyOnMissedCall) {
+    internal fun notifyIfMissedCall(call: VoipLibCall, declinedWhileInCall: Boolean = false) {
+        if ((call.wasMissed || declinedWhileInCall) && pil.app.notifyOnMissedCall) {
             factory.make(call)?.let {
                 MissedCallNotification().notify(it)
             }

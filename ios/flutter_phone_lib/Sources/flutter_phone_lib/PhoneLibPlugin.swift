@@ -50,10 +50,9 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                     let auth = authOf(arguments[1] as! Dictionary<String, Any?>)
                     let userAgent = arguments[2] as! String
 
-                    let defaults = UserDefaults.standard
-                    defaults.set(preferences.serialize(), forKey: Keys.PREFERENCES)
+                    PhoneLibPlugin.savePreferences(preferences)
                     PhoneLibPlugin.authStore.save(auth)
-                    defaults.set(userAgent, forKey: Keys.USER_AGENT)
+                    UserDefaults.standard.set(userAgent, forKey: Keys.USER_AGENT)
 
                     PhoneLibPlugin.appDelegate!.startPhoneLib()
                 }
@@ -66,7 +65,9 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                         case "start": withSuccess(result) {
                             let arguments = call.arguments as! Array<Any>
                             let auth = authOf(arguments[1] as! Dictionary<String, Any?>)
-                            pil.preferences = preferencesOf(arguments[0] as! Dictionary<String, Any?>)
+                            let preferences = preferencesOf(arguments[0] as! Dictionary<String, Any?>)
+                            pil.preferences = preferences
+                            PhoneLibPlugin.savePreferences(preferences)
                             pil.auth = auth
                             PhoneLibPlugin.authStore.save(auth)
                             pil.start(forceInitialize: false, forceReregister: true)
@@ -80,20 +81,22 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                         }
                         case "updatePreferences": withSuccess(result) {
                             let arguments = call.arguments as! Array<Any>
-                            pil.preferences = preferencesOf(arguments[0] as! Dictionary<String, Any?>)
+                            let preferences = preferencesOf(arguments[0] as! Dictionary<String, Any?>)
+                            pil.preferences = preferences
+                            PhoneLibPlugin.savePreferences(preferences)
                         }
-                        case "sessionState": withSuccess(result) {
-                            result(pil.sessionState.toDictionary())
-                        }
+                        case "sessionState": result(pil.sessionState.toDictionary())
                         case "isRegistered": result(pil.isRegistered)
                         case "linphoneVersion": result(pil.linphoneVersion)
                         case "performEchoCancellationCalibration": withSuccess(result) {
                             pil.performEchoCancellationCalibration()
                         }
-                        case "playToneLocally": withSuccess(result) {
-                            let digit = (call.arguments as! String).first!
-                            pil.playToneLocally(digit: digit)
-                        }
+                        case "playToneLocally":
+                            guard let digit = (call.arguments as? String)?.first else {
+                                result(FlutterError(code: "invalidArgument", message: "A single digit is required", details: nil))
+                                return
+                            }
+                            withSuccess(result) { pil.playToneLocally(digit: digit) }
                         default: result(FlutterMethodNotImplemented)
                     }
                     case "Calls": switch method {
@@ -156,6 +159,11 @@ public class PhoneLibPlugin: NSObject, FlutterPlugin {
                 )
             )
         }
+    }
+
+    /// Read again when the app is launched for a push, before Dart has started.
+    private static func savePreferences(_ preferences: Preferences) {
+        UserDefaults.standard.set(preferences.serialize(), forKey: Keys.PREFERENCES)
     }
 
     // Ease of use getter.
@@ -247,7 +255,7 @@ extension UIApplicationDelegate {
         do {
             PhoneLibPlugin.pil = try startIOSPIL(
                 applicationSetup: ApplicationSetup(
-                    middleware: NativeMiddlewareBridger(nativeMiddleware: PhoneLibPlugin.nativeMiddleware!),
+                    middleware: PhoneLibPlugin.nativeMiddleware.map { NativeMiddlewareBridger(nativeMiddleware: $0) },
                     requestCallUi: {
                         if let nav = self.window??.rootViewController as? UITabBarController {
                             nav.performSegue(withIdentifier: "LaunchCallSegue", sender: nav)

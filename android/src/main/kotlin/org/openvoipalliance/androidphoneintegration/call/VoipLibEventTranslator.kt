@@ -1,6 +1,8 @@
 package org.openvoipalliance.androidphoneintegration.call
 
+import android.annotation.SuppressLint
 import org.linphone.core.AudioDevice
+import org.linphone.core.Reason
 import org.openvoipalliance.androidphoneintegration.PIL
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSessionEvent.*
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSessionEvent.AttendedTransferEvent.*
@@ -20,11 +22,18 @@ internal class VoipLibEventTranslator(
     private val events: EventsManager
 ) : CallListener {
 
+    /**
+     * Calls declined because we couldn't take them; the user is still told about them as
+     * missed calls.
+     */
+    private val declinedWhileInCall = mutableSetOf<String>()
+
     override fun incomingCallReceived(call: Call) {
         log("incomingCallReceived: ${call.identifier}")
 
         if (calls.isInCall) {
-            log("Ignoring incoming call (${call.identifier}) as we are in a call already")
+            log("Declining incoming call (${call.identifier}) as we are in a call already")
+            declineAsBusy(call)
             return
         }
 
@@ -33,6 +42,15 @@ internal class VoipLibEventTranslator(
         calls.add(call)
 
         events.broadcast(IncomingCallReceived::class)
+    }
+
+    /**
+     * Decline an incoming call we can't take, which the user is then told about as a missed call.
+     */
+    @SuppressLint("MissingPermission")
+    internal fun declineAsBusy(call: Call) {
+        declinedWhileInCall.add(call.identifier)
+        pil.voipLib.actions(call).decline(Reason.Busy)
     }
 
     override fun outgoingCallCreated(call: Call) {
@@ -63,6 +81,11 @@ internal class VoipLibEventTranslator(
     override fun callEnded(call: Call) {
         log("callEnded: ${call.identifier}")
 
+        if (!calls.callExists(call)) {
+            log("Ignoring the end of a call we never set up (${call.identifier})")
+            return
+        }
+
         val currentSessionState = pil.sessionState
         val isInTransfer = calls.isInTransfer
 
@@ -86,7 +109,10 @@ internal class VoipLibEventTranslator(
     }
 
     override fun callReleased(call: Call) {
-        pil.platformIntegrator.notifyIfMissedCall(call)
+        pil.platformIntegrator.notifyIfMissedCall(
+            call,
+            declinedWhileInCall = declinedWhileInCall.remove(call.identifier),
+        )
         pil.androidCallFramework.prune()
     }
 

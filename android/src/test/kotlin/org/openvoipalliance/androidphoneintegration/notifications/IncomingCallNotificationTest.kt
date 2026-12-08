@@ -111,9 +111,11 @@ class IncomingCallNotificationTest {
 
         assertEquals(0, notificationManager.activeNotifications.size)
         verify { ringer.stop() }
+        val broadcast = shadowOf(application).broadcastIntents.first()
         assertEquals(
             "org.openvoipalliance.androidphoneintegration.INCOMING_CALL_CANCEL",
-            shadowOf(application).broadcastIntents.first().action,
+            broadcast.action,
         )
+        assertEquals(application.packageName, broadcast.`package`)
     }
 }

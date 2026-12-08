@@ -87,6 +87,19 @@ final class NativeToDartContractTests: XCTestCase {
         )
     }
 
+    func testProxyEventListenerSendsEventsFromOtherThreadsOnTheMainThread() {
+        let messenger = RecordingMessenger()
+        let plugin = PhoneLibPlugin(messenger.channel())
+
+        DispatchQueue.global().async {
+            ProxyEventListener(plugin).onEvent(event: .audioStateUpdated(state: Fixtures.sessionState))
+        }
+
+        let sent = XCTNSPredicateExpectation(predicate: NSPredicate { _, _ in !messenger.sent.isEmpty }, object: nil)
+        wait(for: [sent], timeout: 2)
+        XCTAssertEqual(messenger.sentOnMainThread, [true])
+    }
+
     func testProxyEventListenerSendsSetupFailuresWithTheirReason() {
         let messenger = RecordingMessenger()
         let plugin = PhoneLibPlugin(messenger.channel())

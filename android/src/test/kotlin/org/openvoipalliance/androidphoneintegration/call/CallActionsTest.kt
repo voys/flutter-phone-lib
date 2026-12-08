@@ -84,6 +84,21 @@ class CallActionsTest {
     }
 
     @Test
+    fun `a DTMF string is sent whole and each tone played locally`() {
+        calls.add(call)
+
+        actions.sendDtmf("12")
+        actions.sendDtmf("")
+
+        verify {
+            toneGenerator.play('1')
+            toneGenerator.play('2')
+            callActions.sendDtmf("12")
+        }
+        verify(exactly = 0) { callActions.sendDtmf("") }
+    }
+
+    @Test
     fun `DTMF is still played locally without a call`() {
         actions.sendDtmf('5')
 

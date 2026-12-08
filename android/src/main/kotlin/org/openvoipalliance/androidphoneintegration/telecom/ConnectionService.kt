@@ -1,6 +1,7 @@
 package org.openvoipalliance.androidphoneintegration.telecom
 
 import android.annotation.SuppressLint
+import android.telecom.DisconnectCause
 import android.telecom.Connection.*
 import android.telecom.ConnectionRequest
 import android.telecom.PhoneAccountHandle
@@ -10,9 +11,11 @@ import org.openvoipalliance.androidphoneintegration.di.di
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSetupFailedEvent.IncomingCallSetupFailed
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSetupFailedEvent.OutgoingCallSetupFailed
 import org.openvoipalliance.androidphoneintegration.events.Event.CallSetupFailedEvent.Reason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK
+import org.openvoipalliance.androidphoneintegration.events.Event.CallSetupFailedEvent.Reason.UNKNOWN
 import org.openvoipalliance.androidphoneintegration.logWithContext
 import org.openvoipalliance.androidphoneintegration.logging.LogLevel
 import org.openvoipalliance.voiplib.VoIPLib
+import android.telecom.Connection as AndroidConnection
 import android.telecom.ConnectionService as AndroidConnectionService
 
 internal class ConnectionService : AndroidConnectionService() {
@@ -25,9 +28,21 @@ internal class ConnectionService : AndroidConnectionService() {
     override fun onCreateOutgoingConnection(
         connectionManagerPhoneAccount: PhoneAccountHandle,
         request: ConnectionRequest,
-    ) = connectionForRequest(request).also {
-        phoneLib.callTo(request.address.schemeSpecificPart)
+    ): AndroidConnection {
+        val connection = connectionForRequest(request)
+
+        try {
+            phoneLib.callTo(request.address.schemeSpecificPart)
+        } catch (e: Exception) {
+            log("Unable to place the call: ${e.message}", LogLevel.ERROR)
+            connection.destroy()
+            androidCallFramework.connection = null
+            pil.events.broadcast(OutgoingCallSetupFailed(UNKNOWN))
+            return AndroidConnection.createFailedConnection(DisconnectCause(DisconnectCause.ERROR))
+        }
+
         log("Handled onCreateOutgoingConnection")
+        return connection
     }
 
     override fun onCreateOutgoingConnectionFailed(
@@ -50,7 +65,8 @@ internal class ConnectionService : AndroidConnectionService() {
         request: ConnectionRequest,
     ) {
         pil.events.broadcast(IncomingCallSetupFailed(REJECTED_BY_ANDROID_TELECOM_FRAMEWORK))
-        log("Unable to create incoming connection", LogLevel.ERROR)
+        log("Unable to create incoming connection, declining the call", LogLevel.ERROR)
+        pil.calls.activeVoipLibCall?.let { pil.voipLibEventTranslator.declineAsBusy(it) }
     }
 
     /**

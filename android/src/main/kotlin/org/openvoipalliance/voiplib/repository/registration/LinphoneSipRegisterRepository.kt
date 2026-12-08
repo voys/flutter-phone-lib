@@ -2,6 +2,7 @@ package org.openvoipalliance.voiplib.repository.registration
 
 import android.os.Handler
 import android.os.Looper
+import android.os.SystemClock
 import org.linphone.core.*
 import org.openvoipalliance.androidphoneintegration.PIL
 import org.openvoipalliance.androidphoneintegration.configuration.Auth
@@ -12,10 +13,9 @@ import org.openvoipalliance.androidphoneintegration.logging.LogLevel.INFO
 import org.openvoipalliance.voiplib.RegistrationCallback
 import org.openvoipalliance.voiplib.model.RegistrationState.FAILED
 import org.openvoipalliance.voiplib.model.RegistrationState.REGISTERED
+import org.openvoipalliance.voiplib.model.RegistrationState as RegistrationOutcome
 import org.openvoipalliance.voiplib.repository.LinphoneCoreInstanceManager
 import org.openvoipalliance.voiplib.repository.SimpleCoreListener
-import java.util.*
-import kotlin.concurrent.schedule
 
 internal class LinphoneSipRegisterRepository(
     private val pil: PIL,
@@ -23,7 +23,7 @@ internal class LinphoneSipRegisterRepository(
 ) {
     private val registrationListener = RegistrationListener()
 
-    private var callback: RegistrationCallback? = null
+    private val callbacks = mutableListOf<RegistrationCallback>()
 
     /**
      * We're going to store the auth object that we used to authenticate with successfully, so we
@@ -64,7 +64,7 @@ internal class LinphoneSipRegisterRepository(
             addListener(registrationListener)
         }
 
-        this.callback = callback
+        callbacks += callback
 
         if (core.accountList.isNotEmpty()) {
             log("We are already registered, refreshing our registration")
@@ -83,7 +83,7 @@ internal class LinphoneSipRegisterRepository(
         val account = createAccount(core, auth.username, auth.domain, auth.port.toString())
 
         if (core.addAccount(account) == -1) {
-            this.callback = null
+            callbacks.remove(callback)
             callback(FAILED)
             return
         }
@@ -172,14 +172,9 @@ internal class LinphoneSipRegisterRepository(
         private var startTime: Long? = null
 
         private val currentTime: Long
-            get() = System.currentTimeMillis()
+            get() = SystemClock.elapsedRealtime()
 
-        private var timer: Timer? = null
-            set(timer) {
-                timer?.cancel()
-                timer?.purge()
-                field = timer
-            }
+        private var followUp: Runnable? = null
 
         override fun onAccountRegistrationStateChanged(
             core: Core,
@@ -198,7 +193,7 @@ internal class LinphoneSipRegisterRepository(
                 return
             }
 
-            val callback = this@LinphoneSipRegisterRepository.callback ?: run {
+            if (callbacks.isEmpty()) {
                 log("Callback not set so registration state change has not done anything.")
                 reset()
                 return
@@ -208,9 +203,8 @@ internal class LinphoneSipRegisterRepository(
             // all timers.
             if (state == RegistrationState.Ok) {
                 log("Successful, resetting timers.")
-                this@LinphoneSipRegisterRepository.callback = null
-                callback.invoke(REGISTERED)
                 reset()
+                finish(REGISTERED)
                 return
             }
 
@@ -223,26 +217,24 @@ internal class LinphoneSipRegisterRepository(
             }
 
             if (hasExceededTimeout(startTime)) {
-                this@LinphoneSipRegisterRepository.callback = null
                 unregister()
                 log("Registration timeout has been exceeded, registration failed.", ERROR)
-                callback.invoke(FAILED)
                 reset()
+                finish(FAILED)
                 return
             }
 
             // Queuing call of this method so we ensure that the callback is eventually invoked
             // even if there are no future registration updates.
-            timer = Timer("Registration").also {
-                it.schedule(CLEAN_UP_DELAY) {
-                    onAccountRegistrationStateChanged(
-                        core,
-                        account,
-                        state,
-                        "Automatically called to ensure callback is executed"
-                    )
-                }
-            }
+            cancelFollowUp()
+            followUp = Runnable {
+                onAccountRegistrationStateChanged(
+                    core,
+                    account,
+                    state,
+                    "Automatically called to ensure callback is executed"
+                )
+            }.also { mainHandler.postDelayed(it, CLEAN_UP_DELAY) }
         }
 
         override fun onCallReceiveMasterKeyChanged(core: Core, call: Call, masterKey: String?) {
@@ -309,11 +301,19 @@ internal class LinphoneSipRegisterRepository(
 
         private fun reset() {
             startTime = null
-            timer?.apply {
-                cancel()
-                purge()
-            }
+            cancelFollowUp()
         }
+
+        private fun cancelFollowUp() {
+            followUp?.let { mainHandler.removeCallbacks(it) }
+            followUp = null
+        }
+    }
+
+    private fun finish(state: RegistrationOutcome) {
+        val pending = callbacks.toList()
+        callbacks.clear()
+        pending.forEach { it(state) }
     }
 
     private fun log(message: String, level: LogLevel = INFO) =

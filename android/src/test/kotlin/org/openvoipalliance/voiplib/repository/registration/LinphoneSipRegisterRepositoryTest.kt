@@ -163,6 +163,19 @@ class LinphoneSipRegisterRepositoryTest {
     }
 
     @Test
+    fun `registering again before the outcome reports it to both callers`() {
+        val first = mutableListOf<RegistrationState>()
+        repository.register { first += it }
+        every { core.accountList } returns arrayOf(account)
+        repository.register { results += it }
+
+        stateChanged(LinphoneRegistrationState.Ok)
+
+        assertEquals(listOf(RegistrationState.REGISTERED), first)
+        assertEquals(listOf(RegistrationState.REGISTERED), results)
+    }
+
+    @Test
     fun `an early failure is not reported, as success may follow`() {
         repository.register { results += it }
 
@@ -173,17 +186,21 @@ class LinphoneSipRegisterRepositoryTest {
         assertEquals(listOf(RegistrationState.REGISTERED), results)
     }
 
-    // The follow-up meant to report the timeout without further updates cancels itself as it is
-    // scheduled, so only another update past the timeout reports it.
     @Test
-    fun `a registration that doesn't succeed in time fails on the next update`() {
+    fun `a registration that doesn't succeed in time fails without further updates`() {
         repository.register { results += it }
 
         stateChanged(LinphoneRegistrationState.Progress)
-        Thread.sleep(LinphoneSipRegisterRepository.REGISTRATION_TIMEOUT_MS + 1500)
+        shadowOf(Looper.getMainLooper()).idleFor(
+            LinphoneSipRegisterRepository.REGISTRATION_TIMEOUT_MS - 1,
+            TimeUnit.MILLISECONDS,
+        )
         assertTrue(results.isEmpty())
 
-        stateChanged(LinphoneRegistrationState.Progress)
+        shadowOf(Looper.getMainLooper()).idleFor(
+            LinphoneSipRegisterRepository.CLEAN_UP_DELAY * 2,
+            TimeUnit.MILLISECONDS,
+        )
         assertEquals(listOf(RegistrationState.FAILED), results)
         verify { core.clearAccounts() }
     }

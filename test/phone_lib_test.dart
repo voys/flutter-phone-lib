@@ -95,6 +95,19 @@ void main() {
       expect(PhoneLib.instance, same(second));
     });
 
+    test('close allows a new instance even when native stop fails', () async {
+      final first = await initializeForTest();
+      native.responses['PhoneLib.stop'] = (_) =>
+          throw PlatformException(code: 'Exception');
+
+      await expectLater(first.close(), throwsA(isA<PlatformException>()));
+
+      native.responses.remove('PhoneLib.stop');
+      final second = await initializeForTest();
+      addTearDown(second.close);
+      expect(PhoneLib.instance, same(second));
+    });
+
     test('after close, native events are no longer handled', () async {
       final phoneLib = await initializeForTest();
       await phoneLib.close();

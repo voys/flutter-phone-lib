@@ -1,5 +1,8 @@
 package org.openvoipalliance.androidphoneintegration.push
 
+import android.os.Handler
+import android.os.Looper
+import android.os.SystemClock
 import com.google.firebase.messaging.FirebaseMessagingService
 import com.google.firebase.messaging.RemoteMessage
 import kotlinx.coroutines.*
@@ -20,6 +23,15 @@ internal class FcmService : FirebaseMessagingService() {
 
         if (!PIL.isInitialized) return
 
+        // Firebase calls this on a worker thread, but linphone may only be used from the main one.
+        if (Looper.myLooper() == Looper.getMainLooper()) {
+            handle(remoteMessage)
+        } else {
+            Handler(Looper.getMainLooper()).post { handle(remoteMessage) }
+        }
+    }
+
+    private fun handle(remoteMessage: RemoteMessage) {
         if (pil.auth.isNullOrInvalid) {
             log("Ignoring notification as there is no auth.")
             return
@@ -29,7 +41,7 @@ internal class FcmService : FirebaseMessagingService() {
 
         if (!middleware.inspect(remoteMessage)) {
             log("Client has inspected push message and determined this is not a call")
-            return super.onMessageReceived(remoteMessage)
+            return
         }
 
         log("Received FCM push message")
@@ -46,18 +58,11 @@ internal class FcmService : FirebaseMessagingService() {
             return
         }
 
-        
-
         // When booted from cold we often don't have network connectivity immediately,
         // this can cause issues. So if we detect this situation we will just continually wait
         // for the network to come back.
         whenNetworkReachable(remoteMessage, middleware) {
             log("Continuing to register")
-
-            remoteMessage.data[pil.app.pushMessageCallIdKey]?.let { callId ->
-                log("Processing push notification using call id key ${pil.app.pushMessageCallIdKey}: $callId")
-                pil.phoneLibHelper.processPushNotification(callId)
-            }
 
             pil.phoneLibHelper.register { success ->
                 log("Registration has been completed, successful: $success")
@@ -66,6 +71,13 @@ internal class FcmService : FirebaseMessagingService() {
                     true -> middleware.respond(remoteMessage, true)
                     false -> middleware.respond(remoteMessage, false, UNABLE_TO_REGISTER)
                 }
+            }
+
+            // After registering, which processes a placeholder push, so linphone is left with
+            // this call's id to match the INVITE against.
+            remoteMessage.data[pil.app.pushMessageCallIdKey]?.let { callId ->
+                log("Processing push notification using call id key ${pil.app.pushMessageCallIdKey}: $callId")
+                pil.phoneLibHelper.processPushNotification(callId)
             }
         }
     }
@@ -99,7 +111,7 @@ internal class FcmService : FirebaseMessagingService() {
         val endTime = currentTime + AWAIT_CONNECTIVITY_TIME
 
         MainScope().launch {
-            while(isNetworkReachable) {
+            while (!isNetworkReachable) {
                 if (currentTime > endTime) {
                     log("We aren't getting connectivity, abandoning call")
                     middleware.respond(remoteMessage, false, NO_CONNECTIVITY)
@@ -117,7 +129,7 @@ internal class FcmService : FirebaseMessagingService() {
     private fun log(message: String) = logWithContext(message, "FCM-SERVICE")
 
     private val currentTime
-        get() = System.currentTimeMillis()
+        get() = SystemClock.elapsedRealtime()
 
     private val isNetworkReachable
         get() = pil.voipLib.isNetworkReachable

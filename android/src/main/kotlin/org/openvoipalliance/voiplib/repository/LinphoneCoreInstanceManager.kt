@@ -91,6 +91,12 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
 
     private fun applyPreStartConfiguration(core:Core) = core.apply {
         addListener(this@LinphoneCoreInstanceManager)
+        // Only listen over TLS, on a random port, as the server is only reached over TLS.
+        setTransports(transports.apply {
+            udpPort = 0
+            tcpPort = 0
+            tlsPort = -1
+        })
         pauseCallsWhenAudioFocusLost = false
         disableAudioFocusRequests = true
         automaticNetworkStateMonitoring = true
@@ -216,7 +222,7 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
             LinphoneCall.State.IncomingReceived -> voipLibConfig.callListener.incomingCallReceived(call)
             LinphoneCall.State.OutgoingInit -> voipLibConfig.callListener.outgoingCallCreated(call)
             LinphoneCall.State.StreamsRunning -> {
-                if (previousState == LinphoneCall.State.Connected) {
+                if (previousState == LinphoneCall.State.Connected || previousState == LinphoneCall.State.Resuming) {
                     voipLibConfig.callListener.streamsStarted()
                 }
             }
@@ -259,7 +265,11 @@ internal class LinphoneCoreInstanceManager(private val context: Context): Simple
     }
 
     override fun onTransferStateChanged(lc: Core, transfered: org.linphone.core.Call, newCallState: org.linphone.core.Call.State) {
-        voipLibConfig.callListener.attendedTransferMerged(Call(transfered))
+        log("Transfer state: $newCallState")
+
+        if (newCallState == LinphoneCall.State.Connected) {
+            voipLibConfig.callListener.attendedTransferMerged(Call(transfered))
+        }
     }
 
     /**

@@ -37,13 +37,23 @@ class CallActions internal constructor(
      *
      * @param playToneLocally If true, will play the requested DTMF tone to the local user.
      */
-    fun sendDtmf(dtmf: Char, playToneLocally: Boolean = true) {
+    fun sendDtmf(dtmf: Char, playToneLocally: Boolean = true) =
+        sendDtmf(dtmf.toString(), playToneLocally)
+
+    /**
+     * Send one or more DTMF characters.
+     *
+     * @param playToneLocally If true, will play the requested DTMF tones to the local user.
+     */
+    fun sendDtmf(dtmf: String, playToneLocally: Boolean = true) {
+        if (dtmf.isEmpty()) return
+
         if (playToneLocally) {
-            localDtmfToneGenerator.play(dtmf)
+            dtmf.forEach { localDtmfToneGenerator.play(it) }
         }
 
         callExists {
-            phoneLib.actions(it).sendDtmf(dtmf.toString())
+            phoneLib.actions(it).sendDtmf(dtmf)
         }
     }
 

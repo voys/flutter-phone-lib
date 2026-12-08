@@ -4,6 +4,7 @@ import android.content.ComponentName
 import android.net.Uri
 import android.os.Bundle
 import android.telecom.ConnectionRequest
+import android.telecom.DisconnectCause
 import android.telecom.PhoneAccountHandle
 import android.telecom.TelecomManager
 import io.mockk.every
@@ -13,6 +14,7 @@ import io.mockk.verify
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotSame
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Before
@@ -29,6 +31,7 @@ import org.openvoipalliance.androidphoneintegration.events.EventsManager
 import org.openvoipalliance.androidphoneintegration.installKoin
 import org.openvoipalliance.androidphoneintegration.mockPil
 import org.openvoipalliance.androidphoneintegration.pilCall
+import org.openvoipalliance.androidphoneintegration.voipLibCall
 import org.openvoipalliance.voiplib.VoIPLib
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -83,6 +86,20 @@ class ConnectionServiceTest {
     }
 
     @Test
+    fun `an outgoing call that can't be placed fails the connection instead of crashing`() {
+        every { voipLib.callTo(any()) } throws Exception("Linphone is not ready")
+        val event = slot<OutgoingCallSetupFailed>()
+
+        val connection = service.onCreateOutgoingConnection(handle, request)
+
+        assertEquals(AndroidConnection.STATE_DISCONNECTED, connection.state)
+        assertEquals(DisconnectCause.ERROR, connection.disconnectCause.code)
+        assertNull(currentConnection)
+        verify { events.broadcast(capture(event)) }
+        assertEquals(CallSetupFailedEvent.Reason.UNKNOWN, event.captured.reason)
+    }
+
+    @Test
     fun `an incoming connection is set up without dialing`() {
         val connection = service.onCreateIncomingConnection(handle, request)
 
@@ -115,5 +132,15 @@ class ConnectionServiceTest {
         }
         assertEquals(CallSetupFailedEvent.Reason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK, outgoing.captured.reason)
         assertEquals(CallSetupFailedEvent.Reason.REJECTED_BY_ANDROID_TELECOM_FRAMEWORK, incoming.captured.reason)
+    }
+
+    @Test
+    fun `an incoming call telecom refuses is declined`() {
+        val call = voipLibCall()
+        every { pil.calls.activeVoipLibCall } returns call
+
+        service.onCreateIncomingConnectionFailed(handle, request)
+
+        verify { pil.voipLibEventTranslator.declineAsBusy(call) }
     }
 }
