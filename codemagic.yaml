@@ -3,11 +3,10 @@ workflows:
   tests:
     name: Tests
     max_build_duration: 60
-    instance_type: mac_mini_m2
     environment:
       # Keep in step with the Flutter version the lockfiles were resolved with.
       flutter: 3.50.0
-      xcode: 26.5.1
+      xcode: 27.2
       java: 17
     cache:
       cache_paths:
