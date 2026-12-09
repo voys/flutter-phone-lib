@@ -1,5 +1,9 @@
 # Changelog
 
+## [1.0.19] - 2026-12-09
+
+- On iOS, the library now uses Linphone's audio-only SDK (`linphone-sdk-swift-ios` 5.5.46-novideo). Apps no longer need `NSCameraUsageDescription` in their Info.plist to pass App Store review: before, App Store Connect rejected uploads without it (ITMS-90683) because the SDK contained camera code. Apps that commit their own `Package.resolved` must resolve their Swift packages again to pick it up.
+
 ## [1.0.18] - 2026-12-08
 
 - An incoming call that arrives while the user is already in a call is now declined as busy, and the user gets a missed call notification for it. Before, it was ignored, so the caller kept hearing it ring.
