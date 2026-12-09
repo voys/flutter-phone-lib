@@ -15,7 +15,7 @@ let package = Package(
     ],
     dependencies: [
         .package(url: "https://github.com/Swinject/Swinject.git", exact: "2.10.0"),
-        .package(url: "https://github.com/BelledonneCommunications/linphone-sdk-swift-ios.git", exact: "5.5.46"),
+        .package(url: "https://github.com/BelledonneCommunications/linphone-sdk-swift-ios.git", exact: "5.5.46-novideo"),
     ],
     targets: [
         .target(

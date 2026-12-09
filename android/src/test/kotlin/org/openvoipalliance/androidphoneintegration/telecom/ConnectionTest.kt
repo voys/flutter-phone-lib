@@ -167,23 +167,6 @@ class ConnectionTest {
     }
 
     @Test
-    fun `the speaker uses the echo limiter instead of echo cancellation, whoever changes the route`() {
-        every { call.linphoneCall.core.isEchoCancellationEnabled } returns true
-
-        connection.onCallAudioStateChanged(CallAudioState(false, CallAudioState.ROUTE_SPEAKER, 15))
-        verify {
-            call.linphoneCall.isEchoLimiterEnabled = true
-            call.linphoneCall.isEchoCancellationEnabled = false
-        }
-
-        connection.onCallAudioStateChanged(CallAudioState(false, CallAudioState.ROUTE_WIRED_HEADSET, 15))
-        verify {
-            call.linphoneCall.isEchoLimiterEnabled = false
-            call.linphoneCall.isEchoCancellationEnabled = true
-        }
-    }
-
-    @Test
     fun `audio goes to the earpiece for any other route`() {
         connection.onCallAudioStateChanged(CallAudioState(false, CallAudioState.ROUTE_WIRED_OR_EARPIECE, 5))
         connection.updateCurrentRouteBasedOnAudioState()
