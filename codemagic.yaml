@@ -8,6 +8,9 @@ workflows:
       flutter: 3.50.0
       xcode: 27.2
       java: 17
+      vars:
+        # Must exist on the image of the Xcode version above: checked in the first step.
+        IOS_SIMULATOR: iPhone 17
     cache:
       cache_paths:
         - $HOME/.gradle/caches
@@ -15,6 +18,19 @@ workflows:
     triggering:
       events: []
     scripts:
+      # Fails in seconds instead of after the Dart and Android tests.
+      - name: Check the iOS simulator
+        script: |
+          available=$(xcrun simctl list devices available --json |
+            jq -r '[.devices[][].name | select(startswith("iPhone"))] | unique | .[]')
+          if ! printf '%s\n' "$available" | grep -qxF "$IOS_SIMULATOR"; then
+            echo "🚨 The Xcode $(xcodebuild -version | head -1 | cut -d' ' -f2) image has no \"$IOS_SIMULATOR\" simulator for the iOS tests."
+            echo "To fix it, set IOS_SIMULATOR under environment > vars in codemagic.yaml"
+            echo "to one of the iPhone simulators this image does have:"
+            printf '%s\n' "$available" | sed 's/^/  /'
+            exit 1
+          fi
+          echo "📱 The iOS tests will run on the $IOS_SIMULATOR simulator"
       - name: Dart tests
         script: tool/test.sh dart
         test_report: build/test-results/dart.json
