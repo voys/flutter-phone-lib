@@ -3,6 +3,7 @@
 ## [1.0.19] - 2026-12-09
 
 - On iOS, the library now uses Linphone's audio-only SDK (`linphone-sdk-swift-ios` 5.5.46-novideo). Apps no longer need `NSCameraUsageDescription` in their Info.plist to pass App Store review: before, App Store Connect rejected uploads without it (ITMS-90683) because the SDK contained camera code. Apps that commit their own `Package.resolved` must resolve their Swift packages again to pick it up.
+- The echo limiter is no longer used on the speaker. Before, it turned the microphone down while the other side was talking, so the user was cut off when both talked at once, and it replaced echo cancellation, which now stays on for every audio route.
 
 ## [1.0.18] - 2026-12-08
 
