@@ -4,10 +4,7 @@ import android.Manifest
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.pm.PackageManager
-import android.media.AudioManager
 import android.os.Build
-import android.os.Handler
-import android.os.Looper
 import android.telecom.CallAudioState.*
 import androidx.core.content.ContextCompat
 import org.openvoipalliance.androidphoneintegration.events.Event
@@ -22,7 +19,6 @@ class AudioManager internal constructor(
     private val phoneLib: VoIPLib,
     private val androidCallFramework: AndroidCallFramework,
     private val events: EventsManager,
-    private val audioManager: AudioManager,
 ) {
     var isMicrophoneMuted: Boolean
         get() = phoneLib.microphoneMuted
@@ -49,27 +45,6 @@ class AudioManager internal constructor(
         connection.setAudioRoute(pilRouteToNativeRoute(route))
 
         events.broadcast(Event.CallSessionEvent.AudioStateUpdated::class)
-
-        if (route != AudioRoute.SPEAKER) return
-
-        // After changing the audio route to speaker, on some devices, the volume will be set to
-        // 0 internally, for some reason. By changing the volume by one, the volume is back.
-        Handler(Looper.getMainLooper()).postDelayed(
-            {
-                val currentVolume = audioManager.getStreamVolume(AudioManager.STREAM_VOICE_CALL)
-                val maxVolume = audioManager.getStreamMaxVolume(AudioManager.STREAM_VOICE_CALL)
-
-                audioManager.setStreamVolume(
-                    AudioManager.STREAM_VOICE_CALL,
-                    // There needs to be a volume *change*, otherwise there's no effect.
-                    if (currentVolume >= maxVolume) currentVolume - 1 else currentVolume + 1,
-                    0
-                )
-            },
-            // A delay is necessary since the volume change under the hood does not
-            // happen immediately. A delay less than 1000ms seems to not always work.
-            1000
-        )
     }
 
     /**
