@@ -45,7 +45,7 @@ class LinphoneSipActiveCallControlsRepositoryTest {
     fun setUp() {
         every { core.callsNb } returns 1
         every { core.currentCall } returns linphoneCall
-        every { core.audioDevices } returns arrayOf(earpiece, speaker, microphone, bluetoothOut, bluetoothIn, headset)
+        every { core.extendedAudioDevices } returns arrayOf(earpiece, speaker, microphone, bluetoothOut, bluetoothIn, headset)
     }
 
     @Test
@@ -126,13 +126,30 @@ class LinphoneSipActiveCallControlsRepositoryTest {
         val earbuds = audioDevice(AudioDevice.Type.Bluetooth, Capabilities.CapabilityAll)
         every { car.deviceName } returns "Car"
         every { earbuds.deviceName } returns "Earbuds"
-        every { core.audioDevices } returns arrayOf(car, earbuds)
+        every { core.extendedAudioDevices } returns arrayOf(car, earbuds)
 
         repository.routeAudioTo(listOf(AudioDevice.Type.Bluetooth), preferredDeviceName = "Earbuds")
         verify { linphoneCall.outputAudioDevice = earbuds }
 
         repository.routeAudioTo(listOf(AudioDevice.Type.Bluetooth), preferredDeviceName = "Unknown")
         verify { linphoneCall.outputAudioDevice = car }
+    }
+
+    @Test
+    fun `devices on the current driver are preferred`() {
+        val aaudio = audioDevice(AudioDevice.Type.Speaker, Capabilities.CapabilityPlay)
+        val openSles = audioDevice(AudioDevice.Type.Speaker, Capabilities.CapabilityPlay)
+        every { aaudio.driverName } returns "AAudio"
+        every { openSles.driverName } returns "openSLES"
+        every { core.extendedAudioDevices } returns arrayOf(aaudio, openSles, microphone)
+
+        every { core.defaultOutputAudioDevice?.driverName } returns "openSLES"
+        repository.routeAudioTo(listOf(AudioDevice.Type.Speaker))
+        verify { linphoneCall.outputAudioDevice = openSles }
+
+        every { core.defaultOutputAudioDevice?.driverName } returns "Unknown"
+        repository.routeAudioTo(listOf(AudioDevice.Type.Speaker))
+        verify { linphoneCall.outputAudioDevice = aaudio }
     }
 
     @Test
@@ -171,7 +188,7 @@ class LinphoneSipActiveCallControlsRepositoryTest {
 
     @Test
     fun `nothing is changed for a route without a matching device`() {
-        every { core.audioDevices } returns arrayOf(earpiece)
+        every { core.extendedAudioDevices } returns arrayOf(earpiece)
 
         repository.routeAudioTo(listOf(AudioDevice.Type.Bluetooth))
 

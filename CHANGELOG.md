@@ -1,8 +1,9 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.20] - 2026-12-15
 
 - On Android, switching to the speaker no longer changes the call volume. Before, the library moved it up one step a second after every switch, or down one step at its maximum, so the speaker volume kept shifting as the user switched back and forth. Linphone already corrects the volume after a route change.
+- On Android, switching the audio route now stays on the audio driver (AAudio or OpenSL ES) that Linphone is already using, when that driver has a matching device. Before, a switch could pick a device on the other driver, which made Linphone reopen the sound card and could cut out the audio.
 
 ## [1.0.19] - 2026-12-09
 
