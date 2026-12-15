@@ -2,7 +2,6 @@ package org.openvoipalliance.androidphoneintegration.audio
 
 import android.Manifest
 import android.bluetooth.BluetoothDevice
-import android.os.Looper
 import android.telecom.CallAudioState
 import io.mockk.every
 import io.mockk.mockk
@@ -27,8 +26,6 @@ import org.openvoipalliance.voiplib.VoIPLib
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
-import java.util.concurrent.TimeUnit
-import android.media.AudioManager as AndroidAudioManager
 
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [33])
@@ -37,8 +34,7 @@ class AudioManagerTest {
     private val connection = mockk<Connection>(relaxed = true)
     private val androidCallFramework = mockk<AndroidCallFramework> { every { connection } returns this@AudioManagerTest.connection }
     private val events = mockk<EventsManager>(relaxed = true)
-    private val androidAudioManager = mockk<AndroidAudioManager>(relaxed = true)
-    private val audio = AudioManager(application, voipLib, androidCallFramework, events, androidAudioManager)
+    private val audio = AudioManager(application, voipLib, androidCallFramework, events)
     private val headset = bluetoothDevice("Headset")
     private val carKit = bluetoothDevice("Car kit")
     private val callAudioState = mockk<CallAudioState> {
@@ -135,38 +131,6 @@ class AudioManagerTest {
         audio.routeAudio(AudioRoute.SPEAKER)
 
         verify(exactly = 0) { events.broadcast(AudioStateUpdated::class) }
-    }
-
-    @Test
-    fun `the speaker volume is nudged a second after routing to it`() {
-        every { androidAudioManager.getStreamVolume(AndroidAudioManager.STREAM_VOICE_CALL) } returns 3
-        every { androidAudioManager.getStreamMaxVolume(AndroidAudioManager.STREAM_VOICE_CALL) } returns 7
-
-        audio.routeAudio(AudioRoute.SPEAKER)
-        shadowOf(Looper.getMainLooper()).idleFor(999, TimeUnit.MILLISECONDS)
-        verify(exactly = 0) { androidAudioManager.setStreamVolume(any(), any(), any()) }
-
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.MILLISECONDS)
-        verify { androidAudioManager.setStreamVolume(AndroidAudioManager.STREAM_VOICE_CALL, 4, 0) }
-    }
-
-    @Test
-    fun `the speaker volume is nudged down at its maximum`() {
-        every { androidAudioManager.getStreamVolume(AndroidAudioManager.STREAM_VOICE_CALL) } returns 7
-        every { androidAudioManager.getStreamMaxVolume(AndroidAudioManager.STREAM_VOICE_CALL) } returns 7
-
-        audio.routeAudio(AudioRoute.SPEAKER)
-        shadowOf(Looper.getMainLooper()).idleFor(1, TimeUnit.SECONDS)
-
-        verify { androidAudioManager.setStreamVolume(AndroidAudioManager.STREAM_VOICE_CALL, 6, 0) }
-    }
-
-    @Test
-    fun `the volume is left alone for other routes`() {
-        audio.routeAudio(AudioRoute.PHONE)
-        shadowOf(Looper.getMainLooper()).idleFor(2, TimeUnit.SECONDS)
-
-        verify(exactly = 0) { androidAudioManager.setStreamVolume(any(), any(), any()) }
     }
 
     @Test

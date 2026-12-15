@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- On Android, switching to the speaker no longer changes the call volume. Before, the library moved it up one step a second after every switch, or down one step at its maximum, so the speaker volume kept shifting as the user switched back and forth. Linphone already corrects the volume after a route change.
+
 ## [1.0.19] - 2026-12-09
 
 - On iOS, the library now uses Linphone's audio-only SDK (`linphone-sdk-swift-ios` 5.5.46-novideo). Apps no longer need `NSCameraUsageDescription` in their Info.plist to pass App Store review: before, App Store Connect rejected uploads without it (ITMS-90683) because the SDK contained camera code. Apps that commit their own `Package.resolved` must resolve their Swift packages again to pick it up.
