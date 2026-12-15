@@ -97,12 +97,19 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
         capability: Capabilities,
         preferredDeviceName: String?,
     ): AudioDevice? {
-        val matching = core.audioDevices.filter {
+        val matching = core.extendedAudioDevices.filter {
             types.contains(it.type) && it.hasCapability(capability)
         }
 
-        val audioDevice = matching.firstOrNull { it.deviceName == preferredDeviceName }
-            ?: matching.firstOrNull()
+        // A device from another driver (AAudio or OpenSL ES) makes linphone reopen the sound card.
+        val currentDriver = when (capability) {
+            Capabilities.CapabilityRecord -> core.defaultInputAudioDevice
+            else -> core.defaultOutputAudioDevice
+        }?.driverName
+        val candidates = matching.filter { it.driverName == currentDriver }.ifEmpty { matching }
+
+        val audioDevice = candidates.firstOrNull { it.deviceName == preferredDeviceName }
+            ?: candidates.firstOrNull()
 
         if (audioDevice == null) {
             log("Couldn't find [${types.displayName}] ${capability.displayName} audio device")
@@ -113,7 +120,7 @@ internal class LinphoneSipActiveCallControlsRepository(private val linphoneCoreI
         return audioDevice
     }
 
-    private fun logAudioDevices() = core.audioDevices.forEach {
+    private fun logAudioDevices() = core.extendedAudioDevices.forEach {
         log("Audio Device: ${it.debugString}")
     }
 
@@ -214,4 +221,4 @@ private val Capabilities.displayName
     }
 
 private val AudioDevice.debugString
-    get() = "id=${id} name=${deviceName} type=${type} capability=${capabilities}"
+    get() = "id=${id} name=${deviceName} type=${type} driver=${driverName} capability=${capabilities}"
