@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- On iOS, the library now tells PushKit when it has finished handling an incoming call push, once the middleware has been answered or the push turned out not to be a VoIP push. Before, it never did, so iOS had no clean point to suspend the app after a push.
+
 ## [1.0.20] - 2026-12-15
 
 - On Android, switching to the speaker no longer changes the call volume. Before, the library moved it up one step a second after every switch, or down one step at its maximum, so the speaker volume kept shifting as the user switched back and forth. Linphone already corrects the volume after a route change.
