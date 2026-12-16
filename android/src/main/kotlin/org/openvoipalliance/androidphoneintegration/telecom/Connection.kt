@@ -115,8 +115,9 @@ class Connection internal constructor(
         destroyIfNoCallsExist()
     }
 
-    /** The route linphone was last moved to. */
-    private var appliedRoute: Int? = null
+    /** The route linphone was last moved to, which can differ from Telecom's. */
+    internal var appliedRoute: Int? = null
+        private set
 
     /** The route the app asked Telecom for, until Telecom reports it. */
     private var requestedRoute: Int? = null

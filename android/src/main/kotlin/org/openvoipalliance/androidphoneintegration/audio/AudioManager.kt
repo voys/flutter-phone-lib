@@ -105,7 +105,7 @@ class AudioManager internal constructor(
             return default
         }
 
-        val currentRoute = nativeRouteToPilRoute(connection.callAudioState.route)
+        val currentRoute = nativeRouteToPilRoute(connection.appliedRoute ?: connection.callAudioState.route)
 
         val routes = arrayOf(
             ROUTE_BLUETOOTH,

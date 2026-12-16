@@ -49,6 +49,7 @@ class AudioManagerTest {
     fun setUp() {
         mockPil()
         every { connection.callAudioState } returns callAudioState
+        every { connection.appliedRoute } returns null
         shadowOf(application).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
     }
 
@@ -69,6 +70,14 @@ class AudioManagerTest {
             arrayOf(BluetoothAudioRoute("Headset", "Headset"), BluetoothAudioRoute("Car kit", "Car kit")),
             state.bluetoothRoutes,
         )
+    }
+
+    @Test
+    fun `the current route is the one linphone is on, not telecom's`() {
+        every { callAudioState.route } returns CallAudioState.ROUTE_SPEAKER
+        every { connection.appliedRoute } returns CallAudioState.ROUTE_EARPIECE
+
+        assertEquals(AudioRoute.PHONE, audio.state.currentRoute)
     }
 
     @Test
