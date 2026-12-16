@@ -31,6 +31,7 @@ extension PushKitDelegate: PKPushRegistryDelegate {
     func pushRegistry(_ registry: PKPushRegistry, didReceiveIncomingPushWith payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) {
         if type != .voIP {
             pil.writeLog("Received a non-VoIP push message. Halting processing.")
+            completion()
             return
         }
         
@@ -43,18 +44,19 @@ extension PushKitDelegate: PKPushRegistryDelegate {
         )
         
         Task {
-            await self.handle(payload: payload, for: type)
+            await self.handle(payload: payload, for: type, completion: completion)
         }
     }
     
     // The PIL, linphone and the middleware all expect the main thread, which a plain Task isn't on.
     @MainActor
-    private func handle(payload: PKPushPayload, for type: PKPushType) async {
+    private func handle(payload: PKPushPayload, for type: PKPushType, completion: @escaping () -> Void) async {
         await waitForAuthToBeConfigured()
         
         if !authIsConfigured {
             pil.writeLog("We have no authentication configured and so cannot accept this call")
             self.middleware.respond(payload: payload, available: false, reason: UnavailableReason.unableToRegister)
+            completion()
             return
         }
         
@@ -65,6 +67,7 @@ extension PushKitDelegate: PKPushRegistryDelegate {
         if pil.calls.isInCall {
             pil.writeLog("Not taking call as we already have an active one!")
             self.middleware.respond(payload: payload, available: false, reason: UnavailableReason.inCall)
+            completion()
             return
         }
                         
@@ -76,6 +79,7 @@ extension PushKitDelegate: PKPushRegistryDelegate {
             } else {
                 self.middleware.respond(payload: payload, available: false, reason: UnavailableReason.unableToRegister)
             }
+            completion()
         }
     }
     
