@@ -138,6 +138,9 @@ class Connection internal constructor(
      * Samsung devices move a call between the earpiece and the speaker on their own, for example
      * while a notification sounds, and moving linphone along with it cuts out the audio. So a
      * change between those two is only followed when the app asked for it.
+     *
+     * linphone-android made the same choice in 01c079440 and describes the Samsung behaviour in
+     * 39e3bd1ff (github.com/BelledonneCommunications/linphone-android).
      */
     private fun routeToFollow(state: CallAudioState?): Int? {
         val route = state?.route ?: return appliedRoute
