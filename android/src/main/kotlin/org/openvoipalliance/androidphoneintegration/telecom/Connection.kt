@@ -115,18 +115,68 @@ class Connection internal constructor(
         destroyIfNoCallsExist()
     }
 
+    /** The route linphone was last moved to, which can differ from Telecom's. */
+    internal var appliedRoute: Int? = null
+        private set
+
+    /** The route the app asked Telecom for, until Telecom reports it. */
+    private var requestedRoute: Int? = null
+
+    /**
+     * Ask Telecom for [route]. Linphone is moved once Telecom reports it, or straight away when
+     * Telecom is already on it, as it won't report that again.
+     */
+    fun requestAudioRoute(route: Int) {
+        requestedRoute = route
+        setAudioRoute(route)
+
+        if (callAudioState?.route?.let { it and route != 0 } == true) {
+            updateCurrentRouteBasedOnAudioState()
+        }
+    }
+
+    /**
+     * Android can move a call between the earpiece and the speaker on its own, and moving linphone
+     * along with it restarts its audio, cutting out the call for a moment. So a change between those
+     * two is only followed when the app asked for it. This is suspected, not confirmed, to be why
+     * audio drops when a notification arrives on some devices.
+     *
+     * linphone-android made the same choice in 01c079440
+     * (github.com/BelledonneCommunications/linphone-android).
+     */
+    private fun routeToFollow(state: CallAudioState?): Int? {
+        val route = state?.route ?: return appliedRoute
+        val applied = appliedRoute
+        val wasRequested = requestedRoute?.let { it and route != 0 } == true
+
+        if (wasRequested) requestedRoute = null
+
+        val follow = wasRequested ||
+            applied !in EARPIECE_AND_SPEAKER ||
+            route !in EARPIECE_AND_SPEAKER
+
+        if (!follow && route != applied) {
+            log("Ignoring Telecom's change to [${route.asRouteString}] that wasn't asked for, staying on [${applied?.asRouteString}]")
+        }
+
+        return if (follow) route else applied
+    }
+
     internal fun updateCurrentRouteBasedOnAudioState(state: CallAudioState? = null) =
         calls.activeVoipLibCall?.let {
             val callAudioState = state ?: callAudioState
+            val route = routeToFollow(callAudioState)
 
-            log("Updating route based on CallAudioState: [${callAudioState?.route?.asRouteString}]")
+            log("Updating route based on CallAudioState: [${callAudioState?.route?.asRouteString}], using [${route?.asRouteString}]")
 
-            when (callAudioState?.route) {
+            appliedRoute = route
+
+            when (route) {
                 CallAudioState.ROUTE_EARPIECE -> phoneLib.actions(it).routeAudioToEarpiece(it)
                 CallAudioState.ROUTE_SPEAKER -> phoneLib.actions(it).routeAudioToSpeaker(it)
                 CallAudioState.ROUTE_BLUETOOTH -> phoneLib.actions(it).routeAudioToBluetooth(
                     it,
-                    callAudioState.activeBluetoothDeviceName,
+                    callAudioState?.activeBluetoothDeviceName,
                 )
                 CallAudioState.ROUTE_WIRED_HEADSET -> phoneLib.actions(it).routeAudioToHeadset(it)
                 else -> phoneLib.actions(it).routeAudioToEarpiece(it)
@@ -146,6 +196,8 @@ class Connection internal constructor(
 
     private fun log(message: String) = logWithContext(message, "TELECOM-CONNECTION")
 }
+
+private val EARPIECE_AND_SPEAKER = setOf(CallAudioState.ROUTE_EARPIECE, CallAudioState.ROUTE_SPEAKER)
 
 /**
  * The bluetooth device Telecom is using, so linphone can use the same one when several are

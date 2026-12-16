@@ -46,7 +46,7 @@ internal class LinphoneSipRegisterRepository(
             callback(FAILED)
             return
         }
-        core.processPushNotification("asd")
+        core.healNetworkConnections()
 
         val auth = pil.auth ?: run {
             log("Unable to register with no auth", ERROR)
@@ -337,3 +337,10 @@ internal class LinphoneSipRegisterRepository(
         const val UNREGISTER_TIMEOUT_MS = 5000L
     }
 }
+
+/**
+ * Makes sure the connection to the SIP server still works before registering, reconnecting if it
+ * doesn't, for example after the device has been dozing. Linphone only does this when processing a
+ * push, and without a Call-ID it does it without waiting for a call.
+ */
+private fun Core.healNetworkConnections() = processPushNotification("")
