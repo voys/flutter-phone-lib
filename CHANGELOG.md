@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.21] - 2026-12-16
 
 - On Android, the call's audio now only moves between the earpiece and the speaker when the app asks for it. Before, it also followed when Android switched between them on its own, and each switch cut out the audio for a moment. This may be why some users lose audio when a notification arrives. Changes to and from Bluetooth and wired headsets are still followed.
 - On iOS, the library now tells PushKit when it has finished handling an incoming call push, once the middleware has been answered or the push turned out not to be a VoIP push. Before, it never did, so iOS had no clean point to suspend the app after a push.
