@@ -99,10 +99,10 @@ class LinphoneSipRegisterRepositoryTest {
     }
 
     @Test
-    fun `registering processes a placeholder push notification`() {
+    fun `registering first makes sure the connection to the server still works`() {
         repository.register { results += it }
 
-        verify { core.processPushNotification("asd") }
+        verify { core.processPushNotification("") }
     }
 
     @Test

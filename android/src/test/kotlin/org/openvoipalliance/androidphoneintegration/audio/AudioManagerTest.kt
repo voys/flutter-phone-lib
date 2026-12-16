@@ -119,7 +119,7 @@ class AudioManagerTest {
         for ((route, nativeRoute) in expected) {
             audio.routeAudio(route)
 
-            verify { connection.setAudioRoute(nativeRoute) }
+            verify { connection.requestAudioRoute(nativeRoute) }
         }
         verify(exactly = 3) { events.broadcast(AudioStateUpdated::class) }
     }
@@ -139,7 +139,7 @@ class AudioManagerTest {
 
         verify {
             connection.requestBluetoothAudio(carKit)
-            connection.setAudioRoute(CallAudioState.ROUTE_BLUETOOTH)
+            connection.requestAudioRoute(CallAudioState.ROUTE_BLUETOOTH)
         }
     }
 
@@ -150,7 +150,7 @@ class AudioManagerTest {
         audio.routeAudio(BluetoothAudioRoute("Car kit", "Car kit"))
 
         verify { connection.requestBluetoothAudio(carKit) }
-        verify(exactly = 0) { connection.setAudioRoute(any()) }
+        verify(exactly = 0) { connection.requestAudioRoute(any()) }
     }
 
     @Test
@@ -161,7 +161,7 @@ class AudioManagerTest {
 
         verify(exactly = 0) {
             connection.requestBluetoothAudio(any())
-            connection.setAudioRoute(any())
+            connection.requestAudioRoute(any())
         }
     }
 

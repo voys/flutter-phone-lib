@@ -73,8 +73,6 @@ internal class FcmService : FirebaseMessagingService() {
                 }
             }
 
-            // After registering, which processes a placeholder push, so linphone is left with
-            // this call's id to match the INVITE against.
             remoteMessage.data[pil.app.pushMessageCallIdKey]?.let { callId ->
                 log("Processing push notification using call id key ${pil.app.pushMessageCallIdKey}: $callId")
                 pil.phoneLibHelper.processPushNotification(callId)

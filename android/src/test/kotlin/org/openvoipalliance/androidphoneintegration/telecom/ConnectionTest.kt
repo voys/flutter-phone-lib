@@ -5,6 +5,7 @@ import android.telecom.DisconnectCause
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.verify
+import io.mockk.verifyOrder
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Before
@@ -24,6 +25,8 @@ import org.openvoipalliance.voiplib.Actions
 import org.openvoipalliance.voiplib.VoIPLib
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
+import org.robolectric.util.ReflectionHelpers
+import org.robolectric.util.ReflectionHelpers.ClassParameter
 import android.telecom.Connection as AndroidConnection
 import org.linphone.core.Call as LinphoneCall
 
@@ -160,10 +163,61 @@ class ConnectionTest {
         )
 
         for ((route, verifyRouted) in routes) {
-            connection.onCallAudioStateChanged(CallAudioState(false, route, route))
+            Connection(pil, voipLib, incomingCallNotification, calls).telecomReports(route)
             verifyRouted()
         }
         verify(exactly = routes.size) { events.broadcast(AudioStateUpdated::class) }
+    }
+
+    @Test
+    fun `a switch between the earpiece and the speaker that wasn't asked for is ignored`() {
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+        connection.telecomReports(CallAudioState.ROUTE_SPEAKER)
+        connection.updateCurrentRouteBasedOnAudioState()
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+
+        verify(exactly = 0) { actions.routeAudioToSpeaker(any()) }
+        verify(exactly = 4) { actions.routeAudioToEarpiece(call) }
+    }
+
+    @Test
+    fun `a switch between the earpiece and the speaker that was asked for is followed`() {
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+        connection.requestAudioRoute(CallAudioState.ROUTE_SPEAKER)
+        connection.telecomReports(CallAudioState.ROUTE_SPEAKER)
+        connection.requestAudioRoute(CallAudioState.ROUTE_WIRED_OR_EARPIECE)
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+
+        verifyOrder {
+            actions.routeAudioToEarpiece(call)
+            actions.routeAudioToSpeaker(call)
+            actions.routeAudioToEarpiece(call)
+        }
+    }
+
+    @Test
+    fun `asking for the route telecom is already on moves audio straight away`() {
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+        connection.telecomReports(CallAudioState.ROUTE_SPEAKER)
+
+        connection.requestAudioRoute(CallAudioState.ROUTE_SPEAKER)
+
+        verify(exactly = 1) { actions.routeAudioToSpeaker(call) }
+    }
+
+    @Test
+    fun `audio follows telecom away from and back to bluetooth`() {
+        connection.telecomReports(CallAudioState.ROUTE_BLUETOOTH)
+        connection.telecomReports(CallAudioState.ROUTE_EARPIECE)
+        connection.telecomReports(CallAudioState.ROUTE_BLUETOOTH)
+        connection.telecomReports(CallAudioState.ROUTE_SPEAKER)
+
+        verifyOrder {
+            actions.routeAudioToBluetooth(call, any())
+            actions.routeAudioToEarpiece(call)
+            actions.routeAudioToBluetooth(call, any())
+            actions.routeAudioToSpeaker(call)
+        }
     }
 
     @Test
@@ -182,5 +236,15 @@ class ConnectionTest {
 
         verify(exactly = 0) { voipLib.actions(any()) }
         verify(exactly = 0) { events.broadcast(AudioStateUpdated::class) }
+    }
+
+    /** Delivers a route the way Telecom does, which also sets the connection's callAudioState. */
+    private fun Connection.telecomReports(route: Int) {
+        val supported = CallAudioState.ROUTE_EARPIECE or CallAudioState.ROUTE_SPEAKER or CallAudioState.ROUTE_BLUETOOTH
+        ReflectionHelpers.callInstanceMethod<Any?>(
+            this,
+            "setCallAudioState",
+            ClassParameter.from(CallAudioState::class.java, CallAudioState(false, route, supported)),
+        )
     }
 }
