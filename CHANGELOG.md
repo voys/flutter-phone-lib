@@ -3,6 +3,7 @@
 ## [Unreleased]
 
 - On iOS, the library now tells PushKit when it has finished handling an incoming call push, once the middleware has been answered or the push turned out not to be a VoIP push. Before, it never did, so iOS had no clean point to suspend the app after a push.
+- On iOS, the library no longer depends on Swinject. Apps that commit their own `Package.resolved` can resolve their Swift packages again to drop it.
 
 ## [1.0.20] - 2026-12-15
 

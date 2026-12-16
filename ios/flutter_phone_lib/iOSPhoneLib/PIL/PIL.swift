@@ -12,27 +12,27 @@ public class PIL {
 
     let app: ApplicationSetup
 
-    private let callFactory = di.resolve(PILCallFactory.self)!
+    private let callFactory = di.callFactory
     private lazy var pushKit: PushKitDelegate? = { app.middleware.map { PushKitDelegate(middleware: $0) } }()
-    private lazy var voipLibHelper = { di.resolve(VoIPLibHelper.self)! }()
-    internal lazy var platformIntegrator = { di.resolve(PlatformIntegrator.self)! }()
-    internal lazy var voipLibEventTranslator = { di.resolve(VoipLibEventTranslator.self)! }()
-    internal lazy var contacts = { di.resolve(Contacts.self)! }()
-    private lazy var systemTones = { di.resolve(SystemTones.self)! }()
+    private lazy var voipLibHelper = di.voipLibHelper
+    internal lazy var platformIntegrator = di.platformIntegrator
+    internal lazy var voipLibEventTranslator = di.voipLibEventTranslator
+    internal lazy var contacts = di.contacts
+    private lazy var systemTones = di.systemTones
     
-    let voipLib: VoIPLib = di.resolve(VoIPLib.self)!
+    let voipLib: VoIPLib = di.voipLib
 
     /// The version of the underlying linphone SDK.
     public var linphoneVersion: String {
         voipLib.version
     }
-    lazy var iOSCallKit = { di.resolve(IOSCallKit.self)! }()
+    lazy var iOSCallKit = di.iOSCallKit
     
-    public lazy var actions = { di.resolve(CallActions.self)! }()
-    public lazy var audio = { di.resolve(AudioManager.self)! }()
-    public lazy var events = { di.resolve(EventsManager.self)! }()
-    public lazy var calls = { di.resolve(Calls.self)! }()
-    public lazy var iOS = { di.resolve(IOS.self)! }()
+    public lazy var actions = di.callActions
+    public lazy var audio = di.audio
+    public lazy var events = di.events
+    public lazy var calls = di.calls
+    public lazy var iOS = di.iOS
     
     public var sessionState: CallSessionState {
         get {
