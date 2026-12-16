@@ -49,6 +49,7 @@ class AudioManagerTest {
     fun setUp() {
         mockPil()
         every { connection.callAudioState } returns callAudioState
+        every { connection.appliedRoute } returns null
         shadowOf(application).grantPermissions(Manifest.permission.BLUETOOTH_CONNECT)
     }
 
@@ -69,6 +70,14 @@ class AudioManagerTest {
             arrayOf(BluetoothAudioRoute("Headset", "Headset"), BluetoothAudioRoute("Car kit", "Car kit")),
             state.bluetoothRoutes,
         )
+    }
+
+    @Test
+    fun `the current route is the one linphone is on, not telecom's`() {
+        every { callAudioState.route } returns CallAudioState.ROUTE_SPEAKER
+        every { connection.appliedRoute } returns CallAudioState.ROUTE_EARPIECE
+
+        assertEquals(AudioRoute.PHONE, audio.state.currentRoute)
     }
 
     @Test
@@ -119,7 +128,7 @@ class AudioManagerTest {
         for ((route, nativeRoute) in expected) {
             audio.routeAudio(route)
 
-            verify { connection.setAudioRoute(nativeRoute) }
+            verify { connection.requestAudioRoute(nativeRoute) }
         }
         verify(exactly = 3) { events.broadcast(AudioStateUpdated::class) }
     }
@@ -139,7 +148,7 @@ class AudioManagerTest {
 
         verify {
             connection.requestBluetoothAudio(carKit)
-            connection.setAudioRoute(CallAudioState.ROUTE_BLUETOOTH)
+            connection.requestAudioRoute(CallAudioState.ROUTE_BLUETOOTH)
         }
     }
 
@@ -150,7 +159,7 @@ class AudioManagerTest {
         audio.routeAudio(BluetoothAudioRoute("Car kit", "Car kit"))
 
         verify { connection.requestBluetoothAudio(carKit) }
-        verify(exactly = 0) { connection.setAudioRoute(any()) }
+        verify(exactly = 0) { connection.requestAudioRoute(any()) }
     }
 
     @Test
@@ -161,7 +170,7 @@ class AudioManagerTest {
 
         verify(exactly = 0) {
             connection.requestBluetoothAudio(any())
-            connection.setAudioRoute(any())
+            connection.requestAudioRoute(any())
         }
     }
 

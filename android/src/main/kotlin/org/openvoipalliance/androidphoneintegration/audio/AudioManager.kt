@@ -42,7 +42,7 @@ class AudioManager internal constructor(
             return
         }
 
-        connection.setAudioRoute(pilRouteToNativeRoute(route))
+        connection.requestAudioRoute(pilRouteToNativeRoute(route))
 
         events.broadcast(Event.CallSessionEvent.AudioStateUpdated::class)
     }
@@ -105,7 +105,7 @@ class AudioManager internal constructor(
             return default
         }
 
-        val currentRoute = nativeRouteToPilRoute(connection.callAudioState.route)
+        val currentRoute = nativeRouteToPilRoute(connection.appliedRoute ?: connection.callAudioState.route)
 
         val routes = arrayOf(
             ROUTE_BLUETOOTH,
