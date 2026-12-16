@@ -7,7 +7,6 @@
 
 import Foundation
 import linphonesw
-import Swinject
 
 class VoIPLib {
     

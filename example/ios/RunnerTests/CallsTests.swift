@@ -29,11 +29,11 @@ final class CallsTests: XCTestCase {
     }
 
     func testServicesThatDontNeedThePILAreShared() {
-        XCTAssertTrue(di.resolve(Calls.self)! === di.resolve(Calls.self)!)
-        XCTAssertTrue(di.resolve(Contacts.self)! === di.resolve(Contacts.self)!)
-        XCTAssertTrue(di.resolve(PILCallFactory.self)! === di.resolve(PILCallFactory.self)!)
-        XCTAssertTrue(di.resolve(SystemTones.self)! === di.resolve(SystemTones.self)!)
-        XCTAssertTrue(di.resolve(MissedCallNotification.self)! === di.resolve(MissedCallNotification.self)!)
-        XCTAssertTrue(di.resolve(VoIPLib.self)! === VoIPLib.shared)
+        XCTAssertTrue(di.calls === di.calls)
+        XCTAssertTrue(di.contacts === di.contacts)
+        XCTAssertTrue(di.callFactory === di.callFactory)
+        XCTAssertTrue(di.systemTones === di.systemTones)
+        XCTAssertTrue(di.missedCallNotification === di.missedCallNotification)
+        XCTAssertTrue(di.voipLib === VoIPLib.shared)
     }
 }

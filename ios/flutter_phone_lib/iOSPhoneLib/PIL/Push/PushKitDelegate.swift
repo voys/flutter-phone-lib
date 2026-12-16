@@ -7,7 +7,7 @@ import PushKit
 
 class PushKitDelegate: NSObject {
 
-    let pil = di.resolve(PIL.self)!
+    let pil = di.pil
     let middleware: Middleware
     let voipRegistry: PKPushRegistry
 
