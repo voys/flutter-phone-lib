@@ -8,15 +8,6 @@
         "revision" : "18eb746063bd687624c1c0924ae87c2b9279376c",
         "version" : "5.5.46-novideo"
       }
-    },
-    {
-      "identity" : "swinject",
-      "kind" : "remoteSourceControl",
-      "location" : "https://github.com/Swinject/Swinject.git",
-      "state" : {
-        "revision" : "b685b549fe4d8ae265fc7a2f27d0789720425d69",
-        "version" : "2.10.0"
-      }
     }
   ],
   "version" : 2

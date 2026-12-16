@@ -3,11 +3,6 @@
 //
 
 import Foundation
-import Swinject
-
-let di: Container = {
-    register(Container())
-}()
 
 public class Builder {
 

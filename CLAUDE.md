@@ -217,7 +217,7 @@ example/                                # Demo app
 
 **Native dependencies (of the vendored VoIP code):**
 - Android: `org.linphone.minimal:linphone-sdk-android` 5.5.46, `io.insert-koin:koin-android` 2.2.2
-- iOS: `linphone-sdk-swift-ios` 5.5.46 (from the official GitHub mirror; gitlab.linphone.org is frequently unreachable), `Swinject` 2.10.0
+- iOS: `linphone-sdk-swift-ios` 5.5.46 (from the official GitHub mirror; gitlab.linphone.org is frequently unreachable)
 
 ## Important Notes
 

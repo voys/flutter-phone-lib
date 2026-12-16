@@ -14,7 +14,6 @@ let package = Package(
         ),
     ],
     dependencies: [
-        .package(url: "https://github.com/Swinject/Swinject.git", exact: "2.10.0"),
         .package(url: "https://github.com/BelledonneCommunications/linphone-sdk-swift-ios.git", exact: "5.5.46-novideo"),
     ],
     targets: [
@@ -28,7 +27,6 @@ let package = Package(
         .target(
             name: "iOSPhoneLib",
             dependencies: [
-                .product(name: "Swinject", package: "Swinject"),
                 "LinphoneWrapper"
             ],
             path: "iOSPhoneLib",
