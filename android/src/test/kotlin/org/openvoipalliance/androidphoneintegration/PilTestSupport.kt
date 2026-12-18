@@ -90,6 +90,7 @@ internal fun pilCall(
     uuid = "c0ffee00-0000-4000-8000-000000000001",
     mos = 0f,
     currentMos = 0f,
+    audioStats = null,
     contact = contact,
     callId = "call-id",
     reason = "",

@@ -1,5 +1,9 @@
 # Changelog
 
+## [Unreleased]
+
+- `Call` now has `audioStats`, which is null until the audio stream has started. It has the incoming loss and late rates (what the user hears), the outgoing loss rate as reported by the other side (what the other party hears), and the round trip delay. Apps can use it to warn about a bad connection only when the user's own audio suffers, instead of on the MOS, which also drops for problems the user can't hear.
+
 ## [1.0.21] - 2026-12-16
 
 - On Android, the call's audio now only moves between the earpiece and the speaker when the app asks for it. Before, it also followed when Android switched between them on its own, and each switch cut out the audio for a moment. This may be why some users lose audio when a notification arrives. Changes to and from Bluetooth and wired headsets are still followed.

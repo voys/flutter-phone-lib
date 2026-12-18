@@ -26,6 +26,7 @@ internal class CallFactory(private val contacts: Contacts) {
             UUID.randomUUID().toString(),
             call.quality.average,
             call.quality.current,
+            call.audioStats,
             contacts.find(voipLibCall),
             voipLibCall.callId,
             voipLibCall.reason,

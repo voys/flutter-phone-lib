@@ -18,6 +18,7 @@ import org.openvoipalliance.androidphoneintegration.call.Call
 import org.openvoipalliance.androidphoneintegration.call.CallDirection
 import org.openvoipalliance.androidphoneintegration.call.CallState
 import org.openvoipalliance.androidphoneintegration.contacts.Contact
+import org.openvoipalliance.voiplib.model.AudioStats
 import java.io.File
 import java.nio.ByteBuffer
 
@@ -54,6 +55,12 @@ object Fixtures {
         uuid = "c0ffee00-0000-4000-8000-000000000001",
         mos = 4.5f,
         currentMos = 4.25f,
+        audioStats = AudioStats(
+            incomingLossRate = 1.5f,
+            incomingLateRate = 0.5f,
+            outgoingLossRate = 2.25f,
+            roundTripDelay = 0.125f,
+        ),
         contact = Contact(
             "Alice Example",
             Uri.parse("content://com.android.contacts/contacts/1/photo"),
@@ -72,6 +79,7 @@ object Fixtures {
         uuid = "c0ffee00-0000-4000-8000-000000000002",
         mos = 0f,
         currentMos = 0f,
+        audioStats = null,
         contact = null,
         callId = "call-id-2",
         reason = "Busy Here",
