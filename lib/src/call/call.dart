@@ -1,6 +1,7 @@
 import 'package:freezed_annotation/freezed_annotation.dart';
 
 import '../contacts/contact.dart';
+import 'audio_stats.dart';
 import 'call_direction.dart';
 import 'call_direction_converter.dart';
 import 'call_state.dart';
@@ -21,6 +22,9 @@ sealed class Call with _$Call {
     required String uuid,
     required double mos,
     required double currentMos,
+
+    /// Null until the audio stream has started.
+    AudioStats? audioStats,
     Contact? contact,
     required String remotePartyHeading,
     required String remotePartySubheading,

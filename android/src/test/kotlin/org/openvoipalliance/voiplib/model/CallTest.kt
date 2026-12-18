@@ -4,10 +4,12 @@ import io.mockk.every
 import io.mockk.mockk
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.linphone.core.Reason
+import org.linphone.core.StreamType
 import org.openvoipalliance.voiplib.repository.PreservedInviteData
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
@@ -34,6 +36,25 @@ class CallTest {
         every { linphoneCall.currentQuality } returns 3.2f
 
         assertEquals(Quality(4.1f, 3.2f), call.quality)
+    }
+
+    @Test
+    fun `audio stats tell incoming from outgoing audio`() {
+        every { linphoneCall.getStats(StreamType.Audio) } returns mockk {
+            every { localLossRate } returns 1.5f
+            every { localLateRate } returns 0.5f
+            every { receiverLossRate } returns 2.25f
+            every { roundTripDelay } returns 0.125f
+        }
+
+        assertEquals(AudioStats(1.5f, 0.5f, 2.25f, 0.125f), call.audioStats)
+    }
+
+    @Test
+    fun `there are no audio stats before the audio stream has started`() {
+        every { linphoneCall.getStats(StreamType.Audio) } returns null
+
+        assertNull(call.audioStats)
     }
 
     @Test

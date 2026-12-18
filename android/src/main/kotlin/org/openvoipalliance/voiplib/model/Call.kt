@@ -2,6 +2,7 @@ package org.openvoipalliance.voiplib.model
 
 import org.linphone.core.Call.Dir.Incoming
 import org.linphone.core.Call.Dir.Outgoing
+import org.linphone.core.StreamType
 import org.openvoipalliance.voiplib.repository.PreservedInviteData
 import org.linphone.core.Call as LinphoneCall
 
@@ -9,6 +10,19 @@ class Call(val linphoneCall: LinphoneCall) {
 
     val quality
         get() = Quality(linphoneCall.averageQuality, linphoneCall.currentQuality)
+
+    /**
+     * Null until the audio stream has started.
+     */
+    val audioStats: AudioStats?
+        get() = linphoneCall.getStats(StreamType.Audio)?.let {
+            AudioStats(
+                incomingLossRate = it.localLossRate,
+                incomingLateRate = it.localLateRate,
+                outgoingLossRate = it.receiverLossRate,
+                roundTripDelay = it.roundTripDelay,
+            )
+        }
 
     val state
         get() = CallState.values().firstOrNull { it.name == linphoneCall.state.toString() }

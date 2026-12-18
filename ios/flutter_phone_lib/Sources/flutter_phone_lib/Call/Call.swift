@@ -12,12 +12,24 @@ internal extension Call {
             "uuid": String(describing: uuid),
             "mos": mos,
             "currentMos": currentMos,
+            "audioStats": audioStats?.toDictionary(),
             "contact": contact?.toDictionary(),
             "remotePartyHeading": remotePartyHeading,
             "remotePartySubheading": remotePartySubheading,
             "prettyDuration": prettyDuration,
             "reason" : reason,
             "callId" : callId,
+        ]
+    }
+}
+
+private extension AudioStats {
+    func toDictionary() -> Dictionary<String, Any> {
+        [
+            "incomingLossRate": incomingLossRate,
+            "incomingLateRate": incomingLateRate,
+            "outgoingLossRate": outgoingLossRate,
+            "roundTripDelay": roundTripDelay,
         ]
     }
 }

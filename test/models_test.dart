@@ -93,6 +93,12 @@ void main() {
       'uuid': 'uuid',
       'mos': 0,
       'currentMos': 0,
+      'audioStats': {
+        'incomingLossRate': 1.5,
+        'incomingLateRate': 0,
+        'outgoingLossRate': 2.25,
+        'roundTripDelay': 0.125,
+      },
       'contact': null,
       'remotePartyHeading': 'Alice',
       'remotePartySubheading': '+31501234567',
@@ -103,6 +109,14 @@ void main() {
 
     test('accepts integer MOS values', () {
       expect(Call.fromJson(json()).mos, 0.0);
+    });
+
+    test('accepts integer audio stats', () {
+      expect(Call.fromJson(json()).audioStats?.incomingLateRate, 0.0);
+    });
+
+    test('has no audio stats before the audio stream has started', () {
+      expect(Call.fromJson(json()..['audioStats'] = null).audioStats, isNull);
     });
 
     test('round-trips through JSON', () {

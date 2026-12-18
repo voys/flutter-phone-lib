@@ -2,6 +2,7 @@ export 'src/audio/audio_route.dart';
 export 'src/audio/audio_state.dart';
 export 'src/audio/bluetooth_audio_route.dart';
 export 'src/builder.dart';
+export 'src/call/audio_stats.dart';
 export 'src/call/call.dart';
 export 'src/call/call_direction.dart';
 export 'src/call/call_state.dart';

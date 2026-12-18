@@ -10,6 +10,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import org.openvoipalliance.androidphoneintegration.contacts.Contact
 import org.openvoipalliance.androidphoneintegration.contacts.Contacts
+import org.openvoipalliance.voiplib.model.AudioStats
 import org.openvoipalliance.voiplib.model.Direction
 import org.openvoipalliance.voiplib.model.Quality
 import org.robolectric.RobolectricTestRunner
@@ -34,6 +35,7 @@ class CallFactoryTest {
         every { voipLibCall.duration } returns 75
         every { voipLibCall.isOnHold } returns false
         every { voipLibCall.quality } returns Quality(4.5f, 4.25f)
+        every { voipLibCall.audioStats } returns AudioStats(1.5f, 0.5f, 2.25f, 0.125f)
         every { voipLibCall.callId } returns "call-id"
         every { voipLibCall.reason } returns "None"
         every { contacts.find(voipLibCall) } returns null
@@ -59,6 +61,7 @@ class CallFactoryTest {
         assertEquals(false, call.isOnHold)
         assertEquals(4.5f, call.mos)
         assertEquals(4.25f, call.currentMos)
+        assertEquals(AudioStats(1.5f, 0.5f, 2.25f, 0.125f), call.audioStats)
         assertEquals(contact, call.contact)
         assertEquals("call-id", call.callId)
         assertEquals("None", call.reason)

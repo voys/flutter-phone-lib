@@ -68,6 +68,18 @@ public class VoIPLibCall:NSObject {
     public var quality: Quality {
         return Quality(average: linphoneCall.averageQuality, current: linphoneCall.currentQuality)
     }
+
+    /// Nil until the audio stream has started.
+    public var audioStats: AudioStats? {
+        guard let stats = linphoneCall.getStats(type: .Audio) else { return nil }
+
+        return AudioStats(
+            incomingLossRate: stats.localLossRate,
+            incomingLateRate: stats.localLateRate,
+            outgoingLossRate: stats.receiverLossRate,
+            roundTripDelay: stats.roundTripDelay
+        )
+    }
     
     /// This can be used to check if different  objects have the same linphone property.
     public var callHash: Int? {

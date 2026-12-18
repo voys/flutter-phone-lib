@@ -2,6 +2,7 @@ package org.openvoipalliance.androidphoneintegration.call
 
 import android.text.format.DateUtils
 import org.openvoipalliance.androidphoneintegration.contacts.Contact
+import org.openvoipalliance.voiplib.model.AudioStats
 
 data class Call(
     val remoteNumber: String,
@@ -13,6 +14,7 @@ data class Call(
     val uuid: String,
     val mos: Float,
     val currentMos: Float,
+    val audioStats: AudioStats?,
     val contact: Contact?,
     val callId: String,
     val reason: String,

@@ -43,6 +43,7 @@ enum Fixtures {
         uuid: UUID(uuidString: "c0ffee00-0000-4000-8000-000000000001")!,
         mos: 4.5,
         currentMos: 4.25,
+        audioStats: AudioStats(incomingLossRate: 1.5, incomingLateRate: 0.5, outgoingLossRate: 2.25, roundTripDelay: 0.125),
         contact: Contact("Alice Example"),
         reason: "",
         callId: "call-id-1"
@@ -58,6 +59,7 @@ enum Fixtures {
         uuid: UUID(uuidString: "c0ffee00-0000-4000-8000-000000000002")!,
         mos: 0,
         currentMos: 0,
+        audioStats: nil,
         contact: nil,
         reason: "Busy Here",
         callId: "call-id-2"
