@@ -6,6 +6,7 @@ export 'src/call/audio_stats.dart';
 export 'src/call/call.dart';
 export 'src/call/call_direction.dart';
 export 'src/call/call_state.dart';
+export 'src/call/connection_quality.dart';
 export 'src/call_session_state.dart';
 export 'src/configuration/application_setup.dart';
 export 'src/configuration/auth.dart';
