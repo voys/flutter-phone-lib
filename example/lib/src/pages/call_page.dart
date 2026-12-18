@@ -237,13 +237,29 @@ class _CallPageState extends State<CallPage> {
               : Column(
                   children: [
                     const SizedBox(width: double.infinity),
-                    const Spacer(),
-                    CallerHeader(call: call, status: _CallStatus(call)),
-                    if (inactiveCall != null) ...[
-                      const SizedBox(height: 24),
-                      _HeldCallBanner(inactiveCall),
-                    ],
-                    const Spacer(flex: 2),
+                    Expanded(
+                      // Scrolls so the expanded audio stats still fit on a
+                      // small screen.
+                      child: Align(
+                        alignment: const Alignment(0, -1 / 3),
+                        child: SingleChildScrollView(
+                          child: Column(
+                            children: [
+                              CallerHeader(
+                                call: call,
+                                status: _CallStatus(call),
+                              ),
+                              if (inactiveCall != null) ...[
+                                const SizedBox(height: 24),
+                                _HeldCallBanner(inactiveCall),
+                              ],
+                              const SizedBox(height: 8),
+                              _AudioStats(call),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
                     ConstrainedBox(
                       constraints: const BoxConstraints(maxWidth: 320),
                       child: Wrap(
@@ -321,8 +337,9 @@ class _CallStatus extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final mos = call.currentMos;
-    final showQuality = call.state == CallState.connected && mos > 0;
+    final quality = call.connectionQuality;
+    final showQuality = call.state == CallState.connected &&
+        quality != ConnectionQuality.unknown;
 
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -333,19 +350,81 @@ class _CallStatus extends StatelessWidget {
         if (showQuality) ...[
           const SizedBox(width: 8),
           Tooltip(
-            message: 'Call quality (MOS ${mos.toStringAsFixed(1)})',
+            message: 'Connection ${quality.name} '
+                '(incoming ${call.incomingConnectionQuality.name}, '
+                'outgoing ${call.outgoingConnectionQuality.name})',
             child: Icon(
-              mos >= 4
-                  ? Icons.signal_cellular_alt
-                  : mos >= 3
-                      ? Icons.signal_cellular_alt_2_bar
-                      : Icons.signal_cellular_alt_1_bar,
+              switch (quality) {
+                ConnectionQuality.excellent => Icons.signal_cellular_alt,
+                ConnectionQuality.good => Icons.signal_cellular_alt_2_bar,
+                _ => Icons.signal_cellular_alt_1_bar,
+              },
               size: 18,
-              color: mos >= 3 ? null : Theme.of(context).colorScheme.error,
+              color: quality == ConnectionQuality.poor
+                  ? Theme.of(context).colorScheme.error
+                  : null,
             ),
           ),
         ],
       ],
+    );
+  }
+}
+
+class _AudioStats extends StatelessWidget {
+  const _AudioStats(this.call);
+
+  final Call call;
+
+  static String _percentage(double? rate) =>
+      rate == null ? '–' : '${rate.toStringAsFixed(1)}%';
+
+  @override
+  Widget build(BuildContext context) {
+    final stats = call.audioStats;
+    final delay = stats?.roundTripDelay;
+
+    final rows = [
+      ('Incoming quality', call.incomingConnectionQuality.name),
+      ('Outgoing quality', call.outgoingConnectionQuality.name),
+      ('Incoming loss', _percentage(stats?.incomingLossRate)),
+      ('Incoming late', _percentage(stats?.incomingLateRate)),
+      ('Outgoing loss', _percentage(stats?.outgoingLossRate)),
+      (
+        'Round trip delay',
+        delay == null ? '–' : '${(delay * 1000).toStringAsFixed(0)} ms',
+      ),
+    ];
+
+    return ConstrainedBox(
+      constraints: const BoxConstraints(maxWidth: 320),
+      child: ExpansionTile(
+        title: const Text('Audio stats'),
+        dense: true,
+        shape: const Border(),
+        childrenPadding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+        children: [
+          for (final (label, value) in rows)
+            Padding(
+              padding: const EdgeInsets.symmetric(vertical: 4),
+              child: Row(
+                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                children: [
+                  Flexible(
+                    child: Text(label, overflow: TextOverflow.ellipsis),
+                  ),
+                  const SizedBox(width: 16),
+                  Text(
+                    value,
+                    style: const TextStyle(
+                      fontFeatures: [FontFeature.tabularFigures()],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+        ],
+      ),
     );
   }
 }
