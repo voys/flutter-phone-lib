@@ -14,6 +14,7 @@ public struct Call {
     public let uuid: UUID
     public let mos: Float
     public let currentMos: Float
+    public let audioStats: AudioStats?
     public let contact: Contact?
     public let reason: String
     public let callId: String

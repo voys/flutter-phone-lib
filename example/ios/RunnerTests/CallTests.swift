@@ -13,6 +13,7 @@ final class CallTests: XCTestCase {
             uuid: UUID(),
             mos: 0,
             currentMos: 0,
+            audioStats: nil,
             contact: contact,
             reason: "",
             callId: ""

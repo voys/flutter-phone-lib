@@ -182,6 +182,12 @@ CallSessionState _expectedSessionState(String platform) {
       uuid: uuid(1),
       mos: 4.5,
       currentMos: 4.25,
+      audioStats: const AudioStats(
+        incomingLossRate: 1.5,
+        incomingLateRate: 0.5,
+        outgoingLossRate: 2.25,
+        roundTripDelay: 0.125,
+      ),
       contact: Contact(
         name: 'Alice Example',
         imageUri: isAndroid

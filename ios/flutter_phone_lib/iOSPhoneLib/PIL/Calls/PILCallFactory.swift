@@ -29,6 +29,7 @@ public class PILCallFactory {
             uuid: UUID.init(),
             mos: libraryCall.quality.average,
             currentMos: libraryCall.quality.current,
+            audioStats: libraryCall.audioStats,
             contact: contacts.find(call: libraryCall),
             reason: libraryCall.reason,
             callId: libraryCall.sipCallId
