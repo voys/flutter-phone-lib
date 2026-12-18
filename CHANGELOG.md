@@ -1,6 +1,6 @@
 # Changelog
 
-## [Unreleased]
+## [1.0.22] - 2026-12-18
 
 - `Call` now has `audioStats`, which is null until the audio stream has started. It has the incoming loss and late rates (what the user hears), the outgoing loss rate as reported by the other side (what the other party hears), and the round trip delay. Apps can use it to warn about a bad connection only when the user's own audio suffers, instead of on the MOS, which also drops for problems the user can't hear.
 - `Call` now has `incomingConnectionQuality`, `outgoingConnectionQuality` and `connectionQuality`, which judge `audioStats` as a `ConnectionQuality`: `excellent`, `good`, `fair` or `poor`, or `unknown` before the audio stream has started. Incoming is how well the user hears the other party, outgoing how well the other party hears the user, and `connectionQuality` is the worse of the two. Each is based on lost and late packets in that direction and on the round trip delay.
